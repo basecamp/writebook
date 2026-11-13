@@ -48,5 +48,6 @@ end
 group :test do
   gem "capybara"
   gem "mocha"
+  gem "rails-jsdom", github: "jakehow/rails-jsdom", branch: "load-app-entry"
   gem "selenium-webdriver"
 end
