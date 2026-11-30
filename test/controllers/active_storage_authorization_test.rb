@@ -92,26 +92,39 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
     assert_equal file_fixture("reading.webp").binread, response.body
   end
 
-  test "an unpublished book's images and uploads are served to a reader's read-only access token, but not their API token" do
+  test "an unpublished book's images and uploads are served to a reader's read-only access token and API token alike" do
     books(:handbook).update! published: false
     cover = attach_cover
     upload = attach_upload_to_welcome_page
 
-    get rails_blob_path(cover), headers: bearer_headers(KEVINS_READ_ONLY_ACCESS_TOKEN)
-    assert_response :redirect
+    [ KEVINS_READ_ONLY_ACCESS_TOKEN, KEVINS_API_TOKEN ].each do |token|
+      get rails_blob_path(cover), headers: bearer_headers(token)
+      assert_response :redirect
 
-    get disk_path_for(cover), headers: bearer_headers(KEVINS_READ_ONLY_ACCESS_TOKEN)
-    assert_response :success
-    assert_equal file_fixture("reading.webp").binread, response.body
+      get disk_path_for(cover), headers: bearer_headers(token)
+      assert_response :success
+      assert_equal file_fixture("reading.webp").binread, response.body
 
-    get action_text_markdown_upload_path(slug: upload.slug), headers: bearer_headers(KEVINS_READ_ONLY_ACCESS_TOKEN)
-    assert_response :redirect
+      get action_text_markdown_upload_path(slug: upload.slug), headers: bearer_headers(token)
+      assert_response :redirect
 
-    get response.location, headers: bearer_headers(KEVINS_READ_ONLY_ACCESS_TOKEN)
-    assert_response :success
+      get response.location, headers: bearer_headers(token)
+      assert_response :success
+    end
+  end
+
+  test "an API token loses an unpublished book's images and uploads when its reader loses the book" do
+    books(:handbook).update! published: false
+    cover = attach_cover
+    upload = attach_upload_to_welcome_page
+
+    accesses(:kevin_handbook).destroy!
+
+    get disk_path_for(cover), headers: bearer_headers(KEVINS_API_TOKEN)
+    assert_response :not_found
 
     get action_text_markdown_upload_path(slug: upload.slug), headers: bearer_headers(KEVINS_API_TOKEN)
-    assert_response :forbidden
+    assert_response :not_found
   end
 
   test "a reader whose access is revoked can't load an unpublished book's images with their access token" do
@@ -138,14 +151,11 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "expired access tokens and read-only API tokens don't load an unpublished book's images" do
+  test "expired access tokens don't load an unpublished book's images" do
     books(:handbook).update! published: false
     cover = attach_cover
 
     get disk_path_for(cover), headers: bearer_headers(DAVIDS_EXPIRED_ACCESS_TOKEN)
-    assert_response :not_found
-
-    get disk_path_for(cover), headers: bearer_headers(KEVINS_API_TOKEN)
     assert_response :not_found
   end
 

@@ -106,12 +106,6 @@ class ReadOnlyTokenAccessTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an API token reads text only: uploads are refused" do
-    get action_text_markdown_upload_path(slug: "anything.png"), headers: api_headers
-
-    assert_response :forbidden
-  end
-
   test "can't approve an OAuth device grant" do
     grant = Oauth::DeviceGrant.generate!
 

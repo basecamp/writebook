@@ -19,12 +19,12 @@ module ActiveStorageAuthorization
       blob.present? && owning_books_of(blob).any? { it.published? || it.accessable?(user: reader) }
     end
 
-    # A browser session, or the OAuth access token the CLI signs in with (even a
-    # read-only one), so a checkout can download the cover and images of a
-    # private book. API tokens read text only and open no images.
+    # A browser session, or a token: the OAuth access token the CLI signs in with
+    # (even a read-only one) or an API token, so a checkout or a script can
+    # download the cover and images of a private book.
     def reader
       if bearer_token.present?
-        find_access_token_by_header&.user
+        (find_access_token_by_header || find_api_token_by_header)&.user
       else
         find_session_by_cookie&.user
       end
