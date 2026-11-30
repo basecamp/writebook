@@ -83,7 +83,9 @@ class Oauth::AuthorizationsController < ApplicationController
         refuse_authorization_request error: "invalid_request", error_description: "PKCE with code_challenge_method S256 is required"
       else
         @scope = Oauth::AuthorizationCode.normalize_scope(params[:scope])
-        @audience = Oauth::McpServer.audience_for(params[:resource])
+        # Outside apps connect through the MCP server when there is one, so
+        # their grants are bound to it whether or not they name it.
+        @audience = Oauth::McpServer.audience_for(params[:resource]) || Oauth::McpServer.url
       end
     rescue Oauth::Error => error
       refuse_authorization_request error: error.code

@@ -62,9 +62,26 @@ class Oauth::ResourceIndicatorsTest < ActionDispatch::IntegrationTest
     assert_nil Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
   end
 
-  test "a token request naming a resource the code isn't bound to is refused" do
-    exchange approved_code(resource: nil), resource: MCP_SERVER_URL
-    assert_oauth_error :invalid_target
+  test "with an MCP server set up, an app's grant is bound to it even when it doesn't name it" do
+    exchange approved_code(resource: nil)
+    assert_response :success
+    assert_equal MCP_SERVER_URL, Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
+
+    configure_mcp_server nil, nil
+    exchange approved_code(resource: nil)
+    assert_response :success
+    assert_nil Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
+  end
+
+  test "the CLI's device flow is never bound" do
+    post oauth_device_authorizations_url, params: { client_id: Oauth::CLIENT_ID }
+    device_code = response.parsed_body["device_code"]
+    grant = Oauth::DeviceGrant.find_by_raw_device_code(device_code)
+    patch oauth_device_verification_url, params: { user_code: grant.user_code, initiation_confirmed: "1" }
+
+    post oauth_tokens_url, params: { client_id: Oauth::CLIENT_ID, grant_type: Oauth::DEVICE_CODE_GRANT_TYPE, device_code: device_code }
+    assert_response :success
+    assert_nil Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
   end
 
   test "any resource but the MCP server's exact URL is refused" do
