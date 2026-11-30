@@ -1,4 +1,11 @@
 /* Language translations */
+.translation--inline {
+  display: inline-block;
+  font-size: var(--text-medium, 1rem);
+  margin-inline-end: 0.5em;
+  vertical-align: middle;
+}
+
 .lanuage-list-menu {
   --max-width: 40ch;
 

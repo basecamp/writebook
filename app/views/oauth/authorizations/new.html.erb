@@ -2,10 +2,9 @@
 
 <div class="panel shadow center margin-block-double">
   <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
-  <div class="flex align-center gap-half center full-width justify-center margin-block-end">
-    <span class="txt-medium"><%= translation_button(:connect_app) %></span>
-    <h1 class="margin-none">Connect an app?</h1>
-  </div>
+  <h1 class="margin-none-block-start margin-block-end">
+    <span class="translation--inline"><%= translation_button(:connect_app) %></span>Connect an app?
+  </h1>
 
   <p id="app_name" class="flex flex-column margin-none">
     <% if @client.name %>
