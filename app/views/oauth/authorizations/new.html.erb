@@ -1,7 +1,7 @@
 <% content_for(:title) { "Connect an app" } %>
 
 <div class="panel shadow center margin-block-double">
-  <%= image_tag "login-keys.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
+  <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
   <h1 class="margin-none-block-start margin-block-end">Connect an app?</h1>
 
   <p id="app_name" class="flex flex-column margin-none">
@@ -14,15 +14,9 @@
   </p>
 
   <% if @client.verified? %>
-    <p id="verified" class="verification">
-      <%= image_tag "check.svg", aria: { hidden: true }, size: 20, class: "colorize--black" %>
-      <span>Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</span>
-    </p>
+    <p id="verified">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
   <% else %>
-    <p class="verification">
-      <%= image_tag "alert.svg", aria: { hidden: true }, size: 20, class: "colorize--black" %>
-      <span><% if @client.name %>Not verified: the app picked this name itself.<% else %>Not verified.<% end %></span>
-    </p>
+    <p><% if @client.name %>Not verified: the app picked this name itself.<% else %>Not verified.<% end %></p>
   <% end %>
 
   <p>
@@ -40,14 +34,12 @@
 
     <label class="confirmation">
       <%= form.radio_button :access, Oauth::Scoped::READ, checked: true %>
-      <%= image_tag "eye.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
       <span>Read books</span>
     </label>
 
     <% if @scope != Oauth::Scoped::READ %>
       <label class="confirmation">
         <%= form.radio_button :access, Oauth::Scoped::FULL %>
-        <%= image_tag "pencil.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
         <span>Read and change books</span>
       </label>
     <% end %>
@@ -55,7 +47,6 @@
     <% if @scope == Oauth::Scoped::ADMIN && Current.user.can_administer? %>
       <label class="confirmation">
         <%= form.check_box :admin, checked: false %>
-        <%= image_tag "people.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
         <span>Also manage people and settings</span>
       </label>
     <% end %>

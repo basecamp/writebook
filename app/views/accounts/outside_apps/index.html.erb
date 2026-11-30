@@ -17,26 +17,22 @@
 
 <div class="panel margin-block-double shadow center">
   <div class="flex flex-column gap txt-medium--responsive">
-    <%= image_tag "world.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
     <h1 class="margin-none">Outside apps</h1>
     <p class="txt-align-start margin-none">Apps such as AI assistants that people on this account can connect to Writebook.</p>
 
     <%= form_with model: Current.account, url: account_outside_app_policy_url, method: :patch, class: "flex flex-column gap", data: { turbo: false } do |form| %>
       <label class="confirmation">
         <%= form.radio_button :outside_apps, "any" %>
-        <%= image_tag "world.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
         <span>Allow any app</span>
       </label>
 
       <label class="confirmation">
         <%= form.radio_button :outside_apps, "verified" %>
-        <%= image_tag "check.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
         <span>Allow only verified apps</span>
       </label>
 
       <label class="confirmation">
         <%= form.radio_button :outside_apps, "off" %>
-        <%= image_tag "lock.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
         <span>Don't allow outside apps</span>
       </label>
 
@@ -54,18 +50,11 @@
           <li class="flex align-center gap justify-space-between" id="<%= dom_id(client) %>">
             <span class="flex flex-column txt-align-start">
               <span><%= client.display_name.upcase_first %></span>
-              <small class="verification margin-none">
-                <% if client.verified? %>
-                  <%= image_tag "check.svg", aria: { hidden: true }, size: 14, class: "colorize--black" %>
-                <% else %>
-                  <%= image_tag "alert.svg", aria: { hidden: true }, size: 14, class: "colorize--black" %>
-                <% end %>
-                <span>
-                  <% if client.verified? %>Verified,<% else %>Not verified,<% end %>
-                  sends people to <%= client.redirect_destination %>,
-                  connected by <%= pluralize(@connected_user_counts.fetch(client.id, 0), "person", plural: "people") %>,
-                  <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
-                </span>
+              <small class="txt-subtle">
+                <% if client.verified? %>Verified,<% else %>Not verified,<% end %>
+                sends people to <%= client.redirect_destination %>,
+                connected by <%= pluralize(@connected_user_counts.fetch(client.id, 0), "person", plural: "people") %>,
+                <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
               </small>
             </span>
             <%= button_to account_outside_app_connections_path(client), method: :delete, class: "btn",

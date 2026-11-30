@@ -7,14 +7,7 @@
       <li class="flex align-center gap justify-space-between">
         <span class="flex flex-column txt-align-start">
           <span><%= client.display_name.upcase_first %></span>
-          <small class="verification margin-none">
-            <% if client.verified? %>
-              <%= image_tag "check.svg", aria: { hidden: true }, size: 14, class: "colorize--black" %>
-            <% else %>
-              <%= image_tag "alert.svg", aria: { hidden: true }, size: 14, class: "colorize--black" %>
-            <% end %>
-            <span><% if client.verified? %>Verified,<% else %>Not verified,<% end %> sends you to <%= client.redirect_destination %></span>
-          </small>
+          <small class="txt-subtle"><% if client.verified? %>Verified,<% else %>Not verified,<% end %> sends you to <%= client.redirect_destination %></small>
         </span>
         <%= button_to user_connected_app_path(user, client), method: :delete, class: "btn", data: { turbo_confirm: "Disconnect #{client.display_name}? It stops working until you connect it again." } do %>
           <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>

@@ -135,14 +135,3 @@
 .code-tiles__gap {
   inline-size: 0.5em;
 }
-
-/* Whether an outside app is verified, after an icon that says the same. */
-.verification {
-  margin-block: var(--block-space-half);
-
-  img {
-    display: inline;
-    margin-inline-end: 0.3em;
-    vertical-align: -0.1em;
-  }
-}
