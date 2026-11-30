@@ -1,0 +1,48 @@
+<% content_for(:title) { "Outside apps" } %>
+
+<% content_for :header do %>
+  <nav>
+    <%= link_to users_path, class: "btn" do %>
+      <%= image_tag "arrow-left.svg", aria: { hidden: true }, size: 24 %>
+      <span class="for-screen-reader">Go back</span>
+    <% end %>
+
+    <div class="breadcrumbs">
+      <%= render "books/index_link" %>
+      <span class="flex-item-no-shrink">▸</span>
+      <%= image_tag "login-keys.svg", aria: { label: "Outside apps" }, size: 19, class: "colorize--black", alt: "Outside apps" %>
+    </div>
+  </nav>
+<% end %>
+
+<div class="panel margin-block-double shadow center">
+  <div class="flex flex-column gap txt-medium--responsive">
+    <h1 class="margin-none">Outside apps</h1>
+    <p class="txt-align-start margin-none">Apps such as AI assistants that people on this account can connect to Writebook.</p>
+
+    <% if @clients.any? %>
+      <ul role="list" class="flex flex-column gap">
+        <% @clients.each do |client| %>
+          <li class="flex align-center gap justify-space-between" id="<%= dom_id(client) %>">
+            <span class="txt-align-start">
+              <%= client.display_name.upcase_first %>
+              <small>
+                <% if client.verified? %>verified,<% else %>not verified,<% end %>
+                sends people to <%= URI.parse(client.redirect_uris.first).host %>,
+                connected by <%= pluralize(client.connected_users_count, "person", plural: "people") %>,
+                <% if last_used_at = client.last_used_at %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
+              </small>
+            </span>
+            <%= button_to account_outside_app_connections_path(client), method: :delete, class: "btn",
+                  data: { turbo_confirm: "Disconnect #{client.display_name} for everyone? It stops working for everyone who connected it." } do %>
+              <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>
+              <span class="for-screen-reader">Disconnect <%= client.display_name %> for everyone</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="txt-align-start margin-none">No outside apps have been connected yet.</p>
+    <% end %>
+  </div>
+</div>

@@ -92,6 +92,18 @@ class Oauth::Client < ApplicationRecord
     Oauth::RefreshToken.revoke_families refresh_tokens.where(user: user).distinct.pluck(:family_id)
   end
 
+  def disconnect_everyone
+    Oauth::RefreshToken.revoke_families refresh_tokens.distinct.pluck(:family_id)
+  end
+
+  def connected_users_count
+    refresh_tokens.active.distinct.count(:user_id)
+  end
+
+  def last_used_at
+    Oauth::AccessToken.joins(:refresh_token).where(oauth_refresh_tokens: { client_id: id }).maximum(:last_used_at)
+  end
+
   private
     def redirect_uris_are_safe
       if !redirect_uris.is_a?(Array) || redirect_uris.empty? || redirect_uris.size > REDIRECT_URIS_MAXIMUM
