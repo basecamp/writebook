@@ -12,7 +12,9 @@ class Oauth::Client < ApplicationRecord
   LOOPBACK_HOSTS = %w[ 127.0.0.1 ::1 localhost ].freeze
   REDIRECT_URIS_MAXIMUM = 10
   REDIRECT_URI_MAXIMUM_LENGTH = 2000
+  UNUSED_CLIENT_LIFETIME = 30.days
 
+  has_many :authorization_codes, class_name: "Oauth::AuthorizationCode", dependent: :delete_all
   has_many :refresh_tokens, class_name: "Oauth::RefreshToken"
 
   validates :uid, presence: true, uniqueness: true
@@ -20,6 +22,10 @@ class Oauth::Client < ApplicationRecord
   validate :redirect_uris_are_safe
 
   before_validation -> { self.uid ||= SecureRandom.base58(32) }, on: :create
+
+  # Registration is the only thing that adds clients, so it's also what
+  # clears out the ones that registered and were never used.
+  after_create_commit -> { self.class.prune_unused_later }
 
   scope :connected_by, ->(user) { where(id: user.oauth_refresh_tokens.active.select(:client_id)) }
 
@@ -40,6 +46,14 @@ class Oauth::Client < ApplicationRecord
       else
         raise Oauth::Error.invalid_client_metadata(invalid.record.errors.full_messages.to_sentence)
       end
+    end
+
+    def prune_unused_later
+      Oauth::PruneClientsJob.perform_later
+    end
+
+    def prune_unused
+      where.missing(:refresh_tokens).where(created_at: ...UNUSED_CLIENT_LIFETIME.ago).destroy_all
     end
 
     def find_by_client_id(client_id)
