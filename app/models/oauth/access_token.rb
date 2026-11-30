@@ -84,8 +84,16 @@ class Oauth::AccessToken < ApplicationRecord
     revoked_at.present?
   end
 
+  # Revoking a token bound to the MCP server also revokes what the server
+  # exchanged it for: unbound tokens sharing its refresh token.
   def revoke
-    update! revoked_at: Time.current unless revoked?
+    transaction do
+      update! revoked_at: Time.current unless revoked?
+
+      if audience.present? && refresh_token_id
+        self.class.unbound.where(refresh_token_id: refresh_token_id, revoked_at: nil).update_all(revoked_at: Time.current)
+      end
+    end
   end
 
   def record_use

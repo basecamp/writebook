@@ -47,6 +47,19 @@ class Oauth::TokenExchangeTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "revoking the bound token revokes what it was exchanged for, and leaves the refresh token alone" do
+    exchange @subject.raw_token
+    exchanged = response.parsed_body["access_token"]
+
+    post oauth_revocations_url, params: { client_id: oauth_clients(:claude).uid, token: @subject.raw_token }
+    assert_response :success
+
+    get books_url(format: :json), headers: bearer_headers(exchanged)
+    assert_response :unauthorized
+    assert_not @refresh_token.reload.revoked?
+    assert_not oauth_access_tokens(:davids_claude).reload.revoked?
+  end
+
   test "subjects that aren't live tokens bound to the MCP server are refused" do
     @subject.update!(expires_at: 5.seconds.from_now)
     exchange @subject.raw_token
