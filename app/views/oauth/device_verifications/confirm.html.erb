@@ -2,16 +2,14 @@
 
 <div class="panel shadow center margin-block-double <%= "shake" if @error %>">
   <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
-  <div class="translated-title">
-    <span class="translation--inline">
-      <% if @grant.read_only? %>
-        <%= translation_button(:connect_device_read_only) %>
-      <% else %>
-        <%= translation_button(:connect_device) %>
-      <% end %>
-    </span>
-    <h1>Connect this device?</h1>
+  <div class="panel__translation">
+    <% if @grant.read_only? %>
+      <%= translation_button(:connect_device_read_only) %>
+    <% else %>
+      <%= translation_button(:connect_device) %>
+    <% end %>
   </div>
+  <h1 class="margin-none-block-start margin-block-end">Connect this device?</h1>
 
   <p class="margin-none">Check that your terminal shows this code:</p>
   <p class="code-tiles">
