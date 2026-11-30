@@ -55,4 +55,29 @@ class Users::ConnectedAppsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_not oauth_refresh_tokens(:davids_claude).reload.revoked?
   end
+
+  test "a code approved before disconnecting can't be exchanged after" do
+    code = approve_code(:david)
+
+    delete user_connected_app_path(users(:david), oauth_clients(:claude))
+
+    assert_code_refused code
+  end
+
+  private
+    def approve_code(user)
+      client = oauth_clients(:claude)
+      sign_in user
+      post oauth_authorization_url, params: { client_id: client.uid, redirect_uri: client.redirect_uris.first, response_type: "code",
+        code_challenge: Oauth::Pkce.challenge_for("v" * 43), code_challenge_method: "S256" }
+      Rack::Utils.parse_query(URI.parse(response.location).query).fetch("code")
+    end
+
+    def assert_code_refused(code)
+      client = oauth_clients(:claude)
+      post oauth_tokens_url, params: { client_id: client.uid, grant_type: "authorization_code", code: code,
+        redirect_uri: client.redirect_uris.first, code_verifier: "v" * 43 }
+      assert_response :bad_request
+      assert_equal "invalid_grant", response.parsed_body["error"]
+    end
 end

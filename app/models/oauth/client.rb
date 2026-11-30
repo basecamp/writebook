@@ -89,11 +89,11 @@ class Oauth::Client < ApplicationRecord
   end
 
   def disconnect(user)
-    Oauth::RefreshToken.revoke_families refresh_tokens.where(user: user).distinct.pluck(:family_id)
+    revoke_access refresh_tokens.where(user: user), authorization_codes.where(user: user)
   end
 
   def disconnect_everyone
-    Oauth::RefreshToken.revoke_families refresh_tokens.distinct.pluck(:family_id)
+    revoke_access refresh_tokens, authorization_codes
   end
 
   def connected_users_count
@@ -105,6 +105,15 @@ class Oauth::Client < ApplicationRecord
   end
 
   private
+    # Unredeemed codes go too, or an app holding one it was just given could
+    # still exchange it.
+    def revoke_access(refresh_tokens, authorization_codes)
+      transaction do
+        authorization_codes.where(redeemed_at: nil).delete_all
+        Oauth::RefreshToken.revoke_families refresh_tokens.distinct.pluck(:family_id)
+      end
+    end
+
     def redirect_uris_are_safe
       if !redirect_uris.is_a?(Array) || redirect_uris.empty? || redirect_uris.size > REDIRECT_URIS_MAXIMUM
         errors.add :redirect_uris, "must list between 1 and #{REDIRECT_URIS_MAXIMUM} URIs"
