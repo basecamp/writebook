@@ -75,6 +75,7 @@ class Oauth::Client < ApplicationRecord
 
     def prune_unused
       where.missing(:refresh_tokens).where(created_at: ...UNUSED_CLIENT_LIFETIME.ago).destroy_all
+      Oauth::AuthorizationCode.stale.delete_all
     end
 
     # Per client id, for every client in the relation, in one query each.

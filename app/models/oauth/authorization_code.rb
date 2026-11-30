@@ -9,6 +9,10 @@ class Oauth::AuthorizationCode < ApplicationRecord
 
   EXPIRES_IN = 1.minute
 
+  # Kept a day past expiry, so a redeemed code presented again is still
+  # recognized as reused and revokes what it minted.
+  RETENTION = 1.day
+
   belongs_to :client, class_name: "Oauth::Client"
   belongs_to :user
   belongs_to :refresh_token, class_name: "Oauth::RefreshToken", optional: true
@@ -16,6 +20,8 @@ class Oauth::AuthorizationCode < ApplicationRecord
   validates :code_digest, presence: true, uniqueness: true
   validates :redirect_uri, presence: true
   validates :code_challenge, format: { with: Oauth::Pkce::CHALLENGE_FORMAT }
+
+  scope :stale, -> { where(expires_at: ...RETENTION.ago) }
 
   attr_accessor :raw_code
 

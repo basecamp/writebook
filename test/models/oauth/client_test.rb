@@ -27,4 +27,23 @@ class Oauth::ClientTest < ActiveSupport::TestCase
       assert_not Oauth::Client.exists?(unnamed.id)
     end
   end
+
+  test "pruning deletes codes more than a day past expiry, redeemed or not, for clients that stay connected" do
+    client = oauth_clients(:claude)
+    redeemed, unredeemed, recent = 3.times.map do
+      Oauth::AuthorizationCode.generate!(client: client, user: users(:david), redirect_uri: client.redirect_uris.first,
+        code_challenge: Oauth::Pkce.challenge_for("v" * 43), scope: Oauth::Scoped::READ)
+    end
+    redeemed.redeem!(client: client, redirect_uri: client.redirect_uris.first, code_verifier: "v" * 43)
+
+    travel 2.days
+    recent.update!(expires_at: 1.hour.ago)
+
+    Oauth::PruneClientsJob.perform_now
+
+    assert Oauth::Client.exists?(client.id)
+    assert_not Oauth::AuthorizationCode.exists?(redeemed.id)
+    assert_not Oauth::AuthorizationCode.exists?(unredeemed.id)
+    assert Oauth::AuthorizationCode.exists?(recent.id)
+  end
 end
