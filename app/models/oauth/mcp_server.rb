@@ -8,8 +8,13 @@ module Oauth::McpServer
 
   SECRET_MINIMUM_LENGTH = 32
 
+  # MCP_SERVER_URL in canonical form: lowercase scheme and host, no default
+  # port, no trailing slash. Tokens are bound to, and resources compared with,
+  # this form.
   def url
-    Rails.configuration.x.mcp_server.url
+    if url = Rails.configuration.x.mcp_server.url
+      canonical(url)
+    end
   end
 
   # A secret too short to resist guessing isn't used at all.
@@ -23,8 +28,8 @@ module Oauth::McpServer
       ActiveSupport::SecurityUtils.secure_compare(client_secret, secret)
   end
 
-  # A resource parameter names the MCP server exactly, or it's refused. Not
-  # sending one asks for an unbound token.
+  # A resource parameter names the MCP server exactly, in canonical form, or
+  # it's refused. Not sending one names nothing.
   def audience_for(resource)
     if resource.nil?
       nil
@@ -34,4 +39,20 @@ module Oauth::McpServer
       raise Oauth::Error.invalid_target
     end
   end
+
+  private
+    def canonical(url)
+      uri = URI.parse(url)
+
+      if uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.nil? && uri.fragment.nil?
+        uri.scheme = uri.scheme.downcase
+        uri.host = uri.host.downcase
+        uri.path = uri.path.chomp("/")
+        uri.to_s
+      else
+        raise ArgumentError, "MCP_SERVER_URL must be an http or https URL with a host and no fragment, like https://mcp.example.com/mcp"
+      end
+    rescue URI::InvalidURIError
+      raise ArgumentError, "MCP_SERVER_URL isn't a valid URL"
+    end
 end
