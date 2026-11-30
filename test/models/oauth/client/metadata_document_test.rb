@@ -99,6 +99,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     serve_metadata_document URL, redirect_uris: REDIRECT_URIS
 
     [ [ "10.0.0.5" ], [ "127.0.0.1" ], [ "169.254.169.254" ], [ "::1" ], [ "fd00::1" ], [ "::ffff:127.0.0.1" ],
+      [ "::127.0.0.1" ], [ "2002:7f00:1::1" ], [ "2001:0:4136:e378:8000:63bf:3fff:fdd2" ], [ "64:ff9b:1::a00:5" ], [ "fec0::1" ],
       [ "203.0.113.10", "192.168.1.1" ], [] ].each do |addresses|
       @fake_resolver.addresses["claude.ai"] = addresses
       assert_refused URL
