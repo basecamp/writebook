@@ -33,6 +33,19 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
     assert response.parsed_body["client_id_metadata_document_supported"]
   end
 
+  test "verified only allows an app an administrator trusts, and the approval page doesn't warn about it" do
+    oauth_clients(:claude).trust
+    accounts(:signal).update!(outside_apps: "verified")
+
+    sign_in :david
+    authorize oauth_clients(:claude).uid, "https://claude.ai/api/mcp/auth_callback"
+    assert_response :success
+    assert_select "#unverified", count: 0
+
+    refresh oauth_clients(:claude).uid, DAVIDS_CLAUDE_REFRESH_TOKEN
+    assert_response :success
+  end
+
   test "verified only allows document-identified apps on recognized hosts" do
     accounts(:signal).update!(outside_apps: "verified")
 

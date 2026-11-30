@@ -18,7 +18,7 @@ class Account < ApplicationRecord
     if outside_apps_any?
       true
     elsif outside_apps_verified?
-      Oauth::Client.recognized_client_id?(client_id)
+      Oauth::Client.verified_client_id?(client_id)
     else
       false
     end

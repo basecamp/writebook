@@ -51,6 +51,7 @@ class Oauth::Client < ApplicationRecord
     where(id: Oauth::RefreshToken.where(revoked_at: nil).select(:client_id))
       .or(where(id: Oauth::AuthorizationCode.where(redeemed_at: nil).select(:client_id)))
   end
+  scope :trusted, -> { where.not(trusted_at: nil) }
   scope :ever_connected, -> { where(id: Oauth::RefreshToken.select(:client_id)) }
   scope :connected_by, ->(user) { where(id: user.oauth_refresh_tokens.active.select(:client_id)) }
 
@@ -88,6 +89,10 @@ class Oauth::Client < ApplicationRecord
 
     def last_used_times
       Oauth::RefreshToken.where(client_id: select(:id)).group(:client_id).maximum(:last_used_at)
+    end
+
+    def verified_client_id?(client_id)
+      recognized_client_id?(client_id) || trusted.exists?(uid: client_id)
     end
 
     def find_by_client_id(client_id)
@@ -139,6 +144,22 @@ class Oauth::Client < ApplicationRecord
 
   def redirect_uri_registered?(redirect_uri)
     redirect_uris.include?(redirect_uri) || redirect_uris.any? { same_loopback_uri_but_port?(it, redirect_uri) }
+  end
+
+  def verified?
+    trusted? || recognized?
+  end
+
+  def trusted?
+    trusted_at.present?
+  end
+
+  def trust
+    update!(trusted_at: Time.current)
+  end
+
+  def distrust
+    update!(trusted_at: nil)
   end
 
   def disconnect(user)

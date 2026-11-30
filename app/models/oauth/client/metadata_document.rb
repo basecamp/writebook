@@ -49,7 +49,7 @@ module Oauth::Client::MetadataDocument
     metadata_document? && metadata_expires_at.future?
   end
 
-  def verified?
+  def recognized?
     metadata_document? && self.class.recognized_client_id?(uid)
   end
 

@@ -62,15 +62,15 @@ class Oauth::ResourceIndicatorsTest < ActionDispatch::IntegrationTest
     assert_nil Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
   end
 
-  test "with an MCP server set up, an app's grant is bound to it even when it doesn't name it" do
-    exchange approved_code(resource: nil)
-    assert_response :success
-    assert_equal MCP_SERVER_URL, Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
-
-    configure_mcp_server nil, nil
+  test "an app that doesn't name the MCP server gets a token for Writebook's API" do
     exchange approved_code(resource: nil)
     assert_response :success
     assert_nil Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
+  end
+
+  test "a token request naming a resource the code isn't bound to is refused" do
+    exchange approved_code(resource: nil), resource: MCP_SERVER_URL
+    assert_oauth_error :invalid_target
   end
 
   test "a bound grant offers no admin and never gets it" do

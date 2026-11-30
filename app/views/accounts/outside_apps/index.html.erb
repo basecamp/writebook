@@ -39,8 +39,8 @@
       </label>
 
       <p class="txt-align-start margin-none">
-        Verified apps today: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %>.
-        Other apps need “Allow any app”. The Writebook command-line tool works with every setting.
+        Verified apps: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %>, and any connected app you trust below.
+        The Writebook command-line tool works with every setting.
       </p>
 
       <button type="submit" class="btn btn--reversed center">
@@ -73,11 +73,27 @@
                 <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
               </small>
             </span>
-            <%= button_to account_outside_app_connections_path(client), method: :delete, class: "btn",
-                  data: { turbo_confirm: "Disconnect #{client.display_name} for everyone? It stops working for everyone who connected it." } do %>
-              <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>
-              <span class="for-screen-reader">Disconnect <%= client.display_name %> for everyone</span>
-            <% end %>
+            <span class="flex align-center gap flex-item-no-shrink">
+              <% if client.trusted? %>
+                <%= button_to account_outside_app_trust_path(client), method: :delete, class: "btn btn--reversed",
+                      title: "Stop trusting #{client.display_name}",
+                      data: { turbo_confirm: "Stop trusting #{client.display_name}? It no longer counts as verified." } do %>
+                  <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+                  <span class="for-screen-reader">Stop trusting <%= client.display_name %></span>
+                <% end %>
+              <% elsif !client.recognized? %>
+                <%= button_to account_outside_app_trust_path(client), class: "btn", title: "Trust #{client.display_name}" do %>
+                  <%= image_tag "check.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
+                  <span class="for-screen-reader">Trust <%= client.display_name %></span>
+                <% end %>
+              <% end %>
+
+              <%= button_to account_outside_app_connections_path(client), method: :delete, class: "btn",
+                    data: { turbo_confirm: "Disconnect #{client.display_name} for everyone? It stops working for everyone who connected it." } do %>
+                <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>
+                <span class="for-screen-reader">Disconnect <%= client.display_name %> for everyone</span>
+              <% end %>
+            </span>
           </li>
         <% end %>
       </ul>

@@ -30,6 +30,7 @@ Rails.application.routes.draw do
       resource :outside_app_policy, only: :update
       resources :outside_apps, only: :index do
         resource :connections, only: :destroy, module: :outside_apps
+        resource :trust, only: %i[ create destroy ], module: :outside_apps
       end
     end
   end
