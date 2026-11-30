@@ -12,6 +12,19 @@ module OauthTestHelper
   KEVINS_READ_ONLY_ACCESS_TOKEN = "wb_at_#{"r" * 64}"
   KEVINS_READ_ONLY_REFRESH_TOKEN = "wb_rt_#{"r" * 64}"
 
+  MCP_SERVER_URL = "https://mcp.example.com/mcp"
+  MCP_SERVER_SECRET = "mcp-server-secret-#{"s" * 32}"
+
+  def self.included(base)
+    base.setup { @mcp_server_config_before = Rails.configuration.x.mcp_server.values_at(:url, :secret) }
+    base.teardown { configure_mcp_server(*@mcp_server_config_before) }
+  end
+
+  def configure_mcp_server(url = MCP_SERVER_URL, secret = MCP_SERVER_SECRET)
+    Rails.configuration.x.mcp_server.url = url
+    Rails.configuration.x.mcp_server.secret = secret
+  end
+
   def bearer_headers(token = DAVIDS_ACCESS_TOKEN)
     { "Authorization" => "Bearer #{token}" }
   end

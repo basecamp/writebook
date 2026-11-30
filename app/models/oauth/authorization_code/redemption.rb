@@ -1,9 +1,10 @@
 # Token-endpoint redemption of an authorization code: it must come back from
 # the client it was issued to, with the redirect URI it was sent to and the
-# verifier for its PKCE challenge.
+# verifier for its PKCE challenge, and for the resource it was bound to, if
+# the request names one.
 module Oauth::AuthorizationCode::Redemption
-  def redeem!(client:, redirect_uri:, code_verifier:)
-    verify_presentation! client: client, redirect_uri: redirect_uri, code_verifier: code_verifier
+  def redeem!(client:, redirect_uri:, code_verifier:, audience: nil)
+    verify_presentation! client: client, redirect_uri: redirect_uri, code_verifier: code_verifier, audience: audience
 
     # RFC 6749 §4.1.2: a code presented twice has leaked, so the tokens its
     # first redemption minted are revoked. This runs after the presentation
@@ -24,7 +25,7 @@ module Oauth::AuthorizationCode::Redemption
   end
 
   private
-    def verify_presentation!(client:, redirect_uri:, code_verifier:)
+    def verify_presentation!(client:, redirect_uri:, code_verifier:, audience:)
       if self.client != client
         raise Oauth::Error.invalid_grant("Authorization code was issued to another client")
       end
@@ -35,6 +36,10 @@ module Oauth::AuthorizationCode::Redemption
 
       unless Oauth::Pkce.verified?(code_verifier, code_challenge)
         raise Oauth::Error.invalid_grant("Code verifier doesn't match the code challenge")
+      end
+
+      if !audience.nil? && self.audience != audience
+        raise Oauth::Error.invalid_target("Authorization code is bound to another resource")
       end
     end
 
@@ -49,7 +54,7 @@ module Oauth::AuthorizationCode::Redemption
     def mint_tokens
       transaction do
         if claim
-          refresh_token = Oauth::RefreshToken.generate!(user: user, scope: scope, client: client)
+          refresh_token = Oauth::RefreshToken.generate!(user: user, scope: scope, client: client, audience: audience)
           update_column :refresh_token_id, refresh_token.id
           [ refresh_token.issue_access_token!, refresh_token ]
         end

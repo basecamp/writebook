@@ -29,7 +29,7 @@ class Oauth::AuthorizationsController < ApplicationController
 
   def create
     code = Oauth::AuthorizationCode.generate!(client: @client, user: Current.user,
-      redirect_uri: @redirect_uri, code_challenge: params[:code_challenge], scope: granted_scope)
+      redirect_uri: @redirect_uri, code_challenge: params[:code_challenge], scope: granted_scope, audience: @audience)
 
     redirect_to_client code: code.raw_code
   end
@@ -83,6 +83,7 @@ class Oauth::AuthorizationsController < ApplicationController
         refuse_authorization_request error: "invalid_request", error_description: "PKCE with code_challenge_method S256 is required"
       else
         @scope = Oauth::AuthorizationCode.normalize_scope(params[:scope])
+        @audience = Oauth::McpServer.audience_for(params[:resource])
       end
     rescue Oauth::Error => error
       refuse_authorization_request error: error.code
@@ -108,7 +109,7 @@ class Oauth::AuthorizationsController < ApplicationController
     end
 
     def authorization_request_params
-      params.permit(:client_id, :redirect_uri, :response_type, :code_challenge, :code_challenge_method, :state)
+      params.permit(:client_id, :redirect_uri, :response_type, :code_challenge, :code_challenge_method, :state, :resource)
         .to_h.merge(scope: @scope)
     end
 

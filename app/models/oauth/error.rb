@@ -10,6 +10,7 @@ class Oauth::Error < StandardError
     invalid_grant: :bad_request,
     unauthorized_client: :bad_request,
     invalid_scope: :bad_request,
+    invalid_target: :bad_request,
     unsupported_grant_type: :bad_request,
     access_denied: :bad_request,
     authorization_pending: :bad_request,
@@ -38,6 +39,11 @@ class Oauth::Error < StandardError
 
     def invalid_scope(description = nil)
       new :invalid_scope, description || "The requested scope is invalid, unknown, or malformed"
+    end
+
+    # RFC 8707 §2.
+    def invalid_target(description = nil)
+      new :invalid_target, description || "The requested resource is invalid or unknown"
     end
 
     def unsupported_grant_type(description = nil)

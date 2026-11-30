@@ -29,10 +29,10 @@ class Oauth::AuthorizationCode < ApplicationRecord
   attr_accessor :raw_code
 
   class << self
-    def generate!(client:, user:, redirect_uri:, code_challenge:, scope:)
+    def generate!(client:, user:, redirect_uri:, code_challenge:, scope:, audience: nil)
       raw_code = Oauth::TokenGenerator.authorization_code
 
-      create!(client: client, user: user, redirect_uri: redirect_uri, code_challenge: code_challenge, scope: scope,
+      create!(client: client, user: user, redirect_uri: redirect_uri, code_challenge: code_challenge, scope: scope, audience: audience,
         code_digest: Oauth::TokenDigester.digest(raw_code), expires_at: EXPIRES_IN.from_now)
           .tap { it.raw_code = raw_code }
     end

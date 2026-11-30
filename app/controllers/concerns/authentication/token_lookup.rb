@@ -1,7 +1,7 @@
 module Authentication::TokenLookup
   def find_access_token_by_header
     unless defined?(@access_token_by_header)
-      @access_token_by_header = Oauth::AccessToken.find_active_by_raw_token(bearer_token)
+      @access_token_by_header = Oauth::AccessToken.unbound.find_active_by_raw_token(bearer_token)
     end
 
     @access_token_by_header

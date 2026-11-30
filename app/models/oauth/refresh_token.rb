@@ -3,7 +3,8 @@
 # revoke the whole lineage at once.
 #
 # A token minted for a registered client refreshes only for that client. The
-# CLI's tokens have no client.
+# CLI's tokens have no client. A token bound to the MCP server (its audience)
+# stays bound through every refresh, and so do the access tokens it mints.
 class Oauth::RefreshToken < ApplicationRecord
   include Oauth::Scoped, Rotation
 
@@ -22,10 +23,10 @@ class Oauth::RefreshToken < ApplicationRecord
   attr_accessor :raw_token
 
   class << self
-    def generate!(user:, scope:, client: nil, family_id: nil)
+    def generate!(user:, scope:, client: nil, audience: nil, family_id: nil)
       raw_token = Oauth::TokenGenerator.refresh_token
 
-      create!(user: user, scope: scope, client: client, family_id: family_id || SecureRandom.uuid,
+      create!(user: user, scope: scope, client: client, audience: audience, family_id: family_id || SecureRandom.uuid,
         token_digest: Oauth::TokenDigester.digest(raw_token), expires_at: EXPIRES_IN.from_now)
           .tap { it.raw_token = raw_token }
     end
@@ -37,12 +38,12 @@ class Oauth::RefreshToken < ApplicationRecord
     end
 
     # Look up a token presented to the token endpoint and verify it, in
-    # order: unknown token, another client's token, expiry, revocation,
-    # deactivated user. A rotated token that has
+    # order: unknown token, another client's token, another audience,
+    # expiry, revocation, deactivated user. A rotated token that has
     # since expired still reaches rotate!'s reuse adjudication — presenting
     # it is the same theft signal as presenting it fresh, and must revoke
     # the family rather than answer as a mere expiry.
-    def find_presented!(raw_token, client:)
+    def find_presented!(raw_token, client:, audience: nil)
       refresh_token = find_by_raw_token(raw_token)
 
       if refresh_token.nil?
@@ -51,6 +52,10 @@ class Oauth::RefreshToken < ApplicationRecord
 
       unless refresh_token.issued_to?(client)
         raise Oauth::Error.invalid_grant("Token was issued to another client")
+      end
+
+      if !audience.nil? && refresh_token.audience != audience
+        raise Oauth::Error.invalid_target("Token is bound to another resource")
       end
 
       if refresh_token.expired? && !refresh_token.rotated?
@@ -79,7 +84,7 @@ class Oauth::RefreshToken < ApplicationRecord
   end
 
   def issue_access_token!
-    Oauth::AccessToken.generate! user: user, scope: scope, refresh_token: self
+    Oauth::AccessToken.generate! user: user, scope: scope, refresh_token: self, audience: audience
   end
 
   def expired?

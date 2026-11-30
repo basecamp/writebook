@@ -31,7 +31,7 @@ class Oauth::TokensController < Oauth::BaseController
       end
 
       access_token, refresh_token = code.redeem!(client: @client,
-        redirect_uri: params[:redirect_uri], code_verifier: params[:code_verifier])
+        redirect_uri: params[:redirect_uri], code_verifier: params[:code_verifier], audience: requested_audience)
 
       render json: token_response(access_token, refresh_token)
     end
@@ -54,10 +54,16 @@ class Oauth::TokensController < Oauth::BaseController
     end
 
     def rotate_refresh_token
-      refresh_token = Oauth::RefreshToken.find_presented!(params[:refresh_token], client: @client)
+      refresh_token = Oauth::RefreshToken.find_presented!(params[:refresh_token], client: @client, audience: requested_audience)
       successor = refresh_token.rotate!
 
       render json: token_response(successor.issue_access_token!, successor)
+    end
+
+    # RFC 8707: a token request may name the resource again, and it must be
+    # the one the grant is bound to.
+    def requested_audience
+      Oauth::McpServer.audience_for(params[:resource])
     end
 
     def token_response(access_token, refresh_token)

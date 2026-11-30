@@ -11,14 +11,18 @@ class Oauth::AccessToken < ApplicationRecord
 
   scope :active, -> { where(revoked_at: nil).where("expires_at > ?", Time.current) }
 
+  # Tokens bound to the MCP server (Oauth::McpServer) are only good for
+  # exchanging there, never for Writebook itself.
+  scope :unbound, -> { where(audience: nil) }
+
   attr_accessor :raw_token
 
   class << self
-    def generate!(user:, scope:, refresh_token: nil)
+    def generate!(user:, scope:, refresh_token: nil, audience: nil, expires_at: EXPIRES_IN.from_now)
       raw_token = Oauth::TokenGenerator.access_token
 
-      create!(user: user, scope: scope, refresh_token: refresh_token,
-        token_digest: Oauth::TokenDigester.digest(raw_token), expires_at: EXPIRES_IN.from_now)
+      create!(user: user, scope: scope, refresh_token: refresh_token, audience: audience,
+        token_digest: Oauth::TokenDigester.digest(raw_token), expires_at: expires_at)
           .tap { it.raw_token = raw_token }
     end
 

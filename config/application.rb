@@ -26,5 +26,10 @@ module Writebook
 
     # Opt in to 8.0 timezone behavior
     config.active_support.to_time_preserves_timezone = :zone
+
+    # The self-hosted MCP server (writebook mcp serve): its exact resource URL,
+    # and the secret it exchanges tokens with (Oauth::McpServer).
+    config.x.mcp_server.url = ENV["MCP_SERVER_URL"].presence
+    config.x.mcp_server.secret = ENV["MCP_SERVER_SECRET"].presence
   end
 end
