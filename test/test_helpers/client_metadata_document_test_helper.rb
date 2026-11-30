@@ -1,17 +1,7 @@
 # Serves Client ID Metadata Documents from memory, so no test reaches the network.
+# DNS answers come from a stub of Resolv.getaddresses, which Surfguard resolves
+# through.
 module ClientMetadataDocumentTestHelper
-  class FakeResolver
-    attr_reader :addresses
-
-    def initialize
-      @addresses = Hash.new { [ "203.0.113.10" ] }
-    end
-
-    def getaddresses(host)
-      addresses[host]
-    end
-  end
-
   class FakeHttp
     Response = Struct.new(:code, :body) do
       def read_body
@@ -43,13 +33,18 @@ module ClientMetadataDocumentTestHelper
 
   def self.included(base)
     base.setup do
-      @fake_http, @fake_resolver = FakeHttp.new, FakeResolver.new
-      Oauth::ClientMetadataDocument.http, Oauth::ClientMetadataDocument.resolver = @fake_http, @fake_resolver
+      @fake_http = FakeHttp.new
+      Oauth::ClientMetadataDocument.http = @fake_http
+      resolve_hosts_to "160.79.104.10"
     end
 
     base.teardown do
-      Oauth::ClientMetadataDocument.http, Oauth::ClientMetadataDocument.resolver = Net::HTTP, Resolv
+      Oauth::ClientMetadataDocument.http = Net::HTTP
     end
+  end
+
+  def resolve_hosts_to(*addresses)
+    Resolv.stubs(:getaddresses).returns(addresses)
   end
 
   def serve_metadata_document(url, code: "200", body: nil, **metadata)

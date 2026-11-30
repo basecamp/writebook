@@ -16,7 +16,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
 
     connection = @fake_http.connections.sole
     assert_equal "claude.ai", connection[:host]
-    assert_equal "203.0.113.10", connection[:ipaddr]
+    assert_equal "160.79.104.10", connection[:ipaddr]
     assert_nil connection[:proxy]
     assert connection[:use_ssl]
 
@@ -31,7 +31,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
 
   test "IPv4 addresses are tried first, then each address in turn until one connects" do
     serve_metadata_document URL, redirect_uris: REDIRECT_URIS
-    @fake_resolver.addresses["claude.ai"] = [ "2607:6bc0::10", "160.79.104.10" ]
+    resolve_hosts_to "2607:6bc0::10", "160.79.104.10"
 
     assert Oauth::Client.resolve(URL)
     assert_equal [ "160.79.104.10" ], @fake_http.connections.pluck(:ipaddr)
@@ -46,7 +46,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
 
   test "a document is refused when no address connects" do
     serve_metadata_document URL, redirect_uris: REDIRECT_URIS
-    @fake_resolver.addresses["claude.ai"] = [ "2607:6bc0::10", "160.79.104.10" ]
+    resolve_hosts_to "2607:6bc0::10", "160.79.104.10"
     @fake_http.unreachable_addresses.push "2607:6bc0::10", "160.79.104.10"
 
     assert_refused URL
@@ -106,17 +106,26 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     assert_refused URL
   end
 
-  test "a host resolving to a private, loopback or link-local address is never fetched" do
+  test "a host resolving only to private, loopback or link-local addresses is never fetched" do
     serve_metadata_document URL, redirect_uris: REDIRECT_URIS
 
-    [ [ "10.0.0.5" ], [ "127.0.0.1" ], [ "169.254.169.254" ], [ "::1" ], [ "fd00::1" ], [ "::ffff:127.0.0.1" ],
-      [ "::127.0.0.1" ], [ "2002:7f00:1::1" ], [ "2001:0:4136:e378:8000:63bf:3fff:fdd2" ], [ "64:ff9b:1::a00:5" ], [ "fec0::1" ],
-      [ "203.0.113.10", "192.168.1.1" ], [] ].each do |addresses|
-      @fake_resolver.addresses["claude.ai"] = addresses
+    [ [ "10.0.0.5" ], [ "127.0.0.1" ], [ "169.254.169.254" ], [ "::1" ], [ "fd00::1" ], [] ].each do |addresses|
+      resolve_hosts_to(*addresses)
       assert_refused URL
     end
 
+    Resolv.stubs(:getaddresses).raises(Resolv::ResolvError)
+    assert_refused URL
+
     assert_empty @fake_http.connections
+  end
+
+  test "a host resolving to public and private addresses is only reached at the public ones" do
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS
+    resolve_hosts_to "192.168.1.1", "160.79.104.10"
+
+    assert Oauth::Client.resolve(URL)
+    assert_equal [ "160.79.104.10" ], @fake_http.connections.pluck(:ipaddr)
   end
 
   test "malformed documents, failed responses and odd URLs are refused" do

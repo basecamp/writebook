@@ -1,5 +1,4 @@
 require "net/http"
-require "resolv"
 
 # Fetches a Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document):
 # an app whose client_id is an https URL publishes its name and redirect URIs
@@ -9,27 +8,26 @@ require "resolv"
 # only reaches public addresses, over https, follows no redirects, takes at
 # most DEADLINE from looking up the host to reading the last byte, and reads at
 # most a few kilobytes.
+#
+# Surfguard decides which addresses are public, under its strict
+# :iana_special_use policy, and the connection is pinned to one of them, so a
+# second DNS answer can't point it elsewhere.
 class Oauth::ClientMetadataDocument
   class Invalid < StandardError; end
 
   MAXIMUM_SIZE = 5.kilobytes
   MAXIMUM_URL_LENGTH = 2000
   DEADLINE = 5.seconds
-  DNS_TIMEOUT = 2.seconds
   CONNECT_TIMEOUT = 2.seconds
 
-  NON_PUBLIC_RANGES = %w[
-    0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12
-    192.0.0.0/24 192.168.0.0/16 198.18.0.0/15 224.0.0.0/3
-    ::/96 ::ffff:0:0/96 64:ff9b::/96 64:ff9b:1::/48 2001::/32 2002::/16 fc00::/7 fe80::/10 fec0::/10 ff00::/8
-  ].map { IPAddr.new(it) }.freeze
+  # Not a Timeout::Error, which Resolv rescues while it waits on DNS.
+  class Overrun < StandardError; end
 
   NETWORK_ERRORS = [ Timeout::Error, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError,
-    Net::HTTPBadResponse, Net::ProtocolError, Resolv::ResolvError ].freeze
+    Net::HTTPBadResponse, Net::ProtocolError, Surfguard::Unresolvable, Overrun ].freeze
 
-  # Tests swap these for fakes, as no request may leave the test suite.
+  # Tests swap this for a fake, as no request may leave the test suite.
   mattr_accessor :http, default: Net::HTTP
-  mattr_accessor :resolver, default: Resolv::DNS.new.tap { it.timeouts = DNS_TIMEOUT.to_i }
 
   attr_reader :url
 
@@ -61,12 +59,16 @@ class Oauth::ClientMetadataDocument
   private
     # Tries each address in turn, IPv4 first, as many servers can't reach IPv6.
     def download
-      addresses = public_addresses
+      # The deadline is also checked while reading; this backstops the steps
+      # that can't check it, such as waiting on DNS inside Surfguard.
+      Timeout.timeout(DEADLINE.to_f, Overrun) do
+        addresses = public_addresses
 
-      addresses.each do |address|
-        return download_from(address)
-      rescue Net::OpenTimeout, SystemCallError
-        raise if address == addresses.last
+        addresses.each do |address|
+          return download_from(address)
+        rescue Net::OpenTimeout, SystemCallError
+          raise if address == addresses.last
+        end
       end
     rescue *NETWORK_ERRORS => error
       raise Invalid, "The document couldn't be fetched: #{error.class}"
@@ -105,15 +107,14 @@ class Oauth::ClientMetadataDocument
       raise Invalid, "The client_id isn't a valid URL"
     end
 
-    # The connection goes to an address checked here, so a DNS answer that
-    # changes between the check and the request can't point it elsewhere.
+    # Only the addresses Surfguard admits, IPv4 first.
     def public_addresses
-      addresses = resolver.getaddresses(uri.hostname).map { IPAddr.new(it) }
+      addresses = Surfguard.resolve_public_ips(uri.hostname, policy: :iana_special_use)
 
-      if addresses.empty? || addresses.any? { |address| NON_PUBLIC_RANGES.any? { it.include?(address) } }
+      if addresses.empty?
         raise Invalid, "The document's host doesn't resolve to a public address"
       else
-        addresses.partition(&:ipv4?).flatten.map(&:to_s)
+        addresses
       end
     end
 
