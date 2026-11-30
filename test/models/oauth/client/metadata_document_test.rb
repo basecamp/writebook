@@ -68,6 +68,17 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     end
   end
 
+  test "two first requests for the same document both get the one row" do
+    serve_metadata_document URL, client_name: "Claude Code", redirect_uris: REDIRECT_URIS
+    loser = Oauth::Client.find_or_initialize_by(uid: URL)
+
+    winner = Oauth::Client.resolve(URL)
+
+    assert_no_difference -> { Oauth::Client.count } do
+      assert_equal winner, loser.refresh_metadata_document
+    end
+  end
+
   test "a document on a host that isn't recognized is not verified" do
     url = "https://apps.example.com/client.json"
     serve_metadata_document url, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]

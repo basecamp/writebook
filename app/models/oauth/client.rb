@@ -23,7 +23,7 @@ class Oauth::Client < ApplicationRecord
   has_many :authorization_codes, class_name: "Oauth::AuthorizationCode", dependent: :delete_all
   has_many :refresh_tokens, class_name: "Oauth::RefreshToken"
 
-  validates :uid, presence: true, uniqueness: true
+  validates :uid, presence: true
   validates :name, length: { maximum: 100 }
   validate :redirect_uris_are_safe
 
