@@ -9,12 +9,12 @@ class Oauth::RateLimitsTest < ActionDispatch::IntegrationTest
     sign_in :david
   end
 
-  test "registration allows 2 a minute per address" do
-    report_count 2
+  test "registration allows 10 a minute per address" do
+    report_count 10
     register
     assert_response :created
 
-    report_count 3
+    report_count 11
     register
     assert_response :too_many_requests
   end
