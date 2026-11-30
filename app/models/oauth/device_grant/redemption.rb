@@ -35,6 +35,10 @@ module Oauth::DeviceGrant::Redemption
 
   def redeem!
     transaction do
+      unless user.active?
+        raise Oauth::Error.invalid_grant("User has been deactivated")
+      end
+
       unless consume!
         raise Oauth::Error.invalid_grant("Device code has already been used")
       end

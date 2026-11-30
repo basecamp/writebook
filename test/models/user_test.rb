@@ -20,6 +20,15 @@ class UserTest < ActiveSupport::TestCase
     assert users(:kevin).authenticate("secret123456")
   end
 
+  test "deactivating a user revokes their CLI sign-ins and leaves everyone else's alone" do
+    users(:david).deactivate
+
+    assert oauth_refresh_tokens(:davids).reload.revoked?
+    assert oauth_access_tokens(:davids).reload.revoked?
+    assert_not oauth_refresh_tokens(:jasons).reload.revoked?
+    assert_not oauth_access_tokens(:jasons).reload.revoked?
+  end
+
   test "new users get access to everyone books" do
     everyone_book = Book.create!(title: "My new book", everyone_access: true)
     other_book = Book.create!(title: "My secret book", everyone_access: false)

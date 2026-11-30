@@ -147,6 +147,25 @@ class Oauth::DeviceFlowTest < ActionDispatch::IntegrationTest
     assert_oauth_error :invalid_grant
   end
 
+  test "a sign-in approved before the user was deactivated can't be finished" do
+    device_code = requested_device_code
+    grant = Oauth::DeviceGrant.find_by_raw_device_code(device_code)
+
+    sign_in :kevin
+    patch oauth_device_verification_url, params: { user_code: grant.user_code, initiation_confirmed: "1" }
+    approval_code = css_select("#approval_code").text.strip
+
+    users(:kevin).deactivate
+
+    assert_no_difference -> { Oauth::RefreshToken.count } do
+      finish device_code, approval_code
+      assert_oauth_error :invalid_grant
+
+      poll device_code
+      assert_oauth_error :invalid_grant
+    end
+  end
+
   test "a wrong approval code is refused, and the right one still works" do
     device_code = requested_device_code
     grant = Oauth::DeviceGrant.find_by_raw_device_code(device_code)
