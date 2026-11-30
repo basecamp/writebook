@@ -3,23 +3,29 @@
 <div class="panel shadow center margin-block-double">
   <h1 class="margin-block-end">Connect an app?</h1>
 
-  <p id="app_name">
+  <p id="app_name" class="flex flex-column margin-none">
     <% if @client.name %>
-      The app calls itself <strong>“<%= @client.name %>”</strong>.
+      The app calls itself
+      <span class="txt-large">“<%= @client.name %>”</span>
     <% else %>
       The app didn't give a name.
     <% end %>
   </p>
 
   <% if @client.verified? %>
-    <p id="verified">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
+    <p id="verified" class="margin-block-half">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
+  <% elsif @client.name %>
+    <p class="margin-block-half">Not verified: the app picked this name itself.</p>
+  <% else %>
+    <p class="margin-block-half">Not verified.</p>
   <% end %>
 
   <p>
     Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
     <% unless @client.verified? %>
-      <% if @client.name %>The app picked its own name, so only<% else %>Only<% end %> connect it if you started this from an app you trust.
+      Only connect it if you started this from an app you trust.
     <% end %>
+    It will act as <strong><%= Current.user.name %></strong>.
   </p>
 
   <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
@@ -29,20 +35,20 @@
 
     <label class="confirmation">
       <%= form.radio_button :access, Oauth::Scoped::READ, checked: true %>
-      <span>Read only: it can read the books <strong><%= Current.user.name %></strong> can read, but not change them</span>
+      <span>Read books</span>
     </label>
 
     <% if @scope != Oauth::Scoped::READ %>
       <label class="confirmation">
         <%= form.radio_button :access, Oauth::Scoped::FULL %>
-        <span>Read and change books: it can read and change the books <strong><%= Current.user.name %></strong> can</span>
+        <span>Read and change books</span>
       </label>
     <% end %>
 
     <% if @scope == Oauth::Scoped::ADMIN && Current.user.can_administer? %>
       <label class="confirmation">
         <%= form.check_box :admin, checked: false %>
-        <span>Manage people and settings: invite and remove people, change their roles and change account settings. Only with read and change books.</span>
+        <span>Also manage people and settings</span>
       </label>
     <% end %>
   <% end %>

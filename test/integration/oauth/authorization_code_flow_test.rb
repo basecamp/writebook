@@ -14,7 +14,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     get new_oauth_authorization_url(authorization_params)
     assert_response :success
     assert_select "h1", text: "Connect an app?"
-    assert_select "#app_name", text: "The app calls itself “Claude”."
+    assert_select "#app_name", text: /\AThe app calls itself\s+“Claude”\z/
     assert_select "#redirect_host", text: "claude.ai"
     assert_select "input[name=access][value='read'][checked]"
     assert_select "input[name=access][value='read write']:not([checked])"
@@ -185,7 +185,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     get new_oauth_authorization_url(authorization_params)
     assert_response :success
     assert_select "#verified", text: /Verified: this app's details come from claude.ai/
-    assert_no_match(/picked its own name/, response.body)
+    assert_no_match(/the app picked this name itself/, response.body)
 
     post oauth_authorization_url, params: authorization_params(access: "read write")
     exchange code_from_redirect
@@ -201,11 +201,11 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     get new_oauth_authorization_url(authorization_params(client_id: url, redirect_uri: "https://apps.example.com/callback"))
     assert_response :success
     assert_select "#verified", count: 0
-    assert_match(/picked its own name/, response.body)
+    assert_match(/the app picked this name itself/, response.body)
 
     get new_oauth_authorization_url(authorization_params)
     assert_select "#verified", count: 0
-    assert_match(/picked its own name/, response.body)
+    assert_match(/the app picked this name itself/, response.body)
   end
 
   test "an app whose metadata document can't be fetched gets the error page, and isn't fetched again for a while" do
