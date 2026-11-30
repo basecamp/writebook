@@ -69,7 +69,7 @@ class Oauth::RefreshToken < ApplicationRecord
     end
 
     def revoke_families(family_ids)
-      where(family_id: family_ids, revoked_at: nil).update_all(revoked_at: Time.current)
+      where(family_id: family_ids, revoked_at: nil).update_all(revoked_at: Time.current, successor_raw_token: nil)
 
       Oauth::AccessToken.joins(:refresh_token)
         .where(oauth_refresh_tokens: { family_id: family_ids })
