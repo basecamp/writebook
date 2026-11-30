@@ -3,6 +3,8 @@ class User < ApplicationRecord
 
   has_many :sessions, dependent: :destroy
   has_many :api_tokens, dependent: :destroy
+  has_many :oauth_refresh_tokens, class_name: "Oauth::RefreshToken"
+  has_many :oauth_access_tokens, class_name: "Oauth::AccessToken"
   has_secure_password validations: false
 
   has_many :accesses, dependent: :destroy
@@ -29,11 +31,17 @@ class User < ApplicationRecord
     transaction do
       sessions.delete_all
       api_tokens.delete_all
+      revoke_oauth_tokens
       update! active: false, email_address: deactived_email_address
     end
   end
 
   private
+    def revoke_oauth_tokens
+      oauth_refresh_tokens.where(revoked_at: nil).update_all(revoked_at: Time.current)
+      oauth_access_tokens.where(revoked_at: nil).update_all(revoked_at: Time.current)
+    end
+
     def editor_book_ids
       @editor_book_ids ||= accesses.editor.pluck(:book_id).to_set
     end
