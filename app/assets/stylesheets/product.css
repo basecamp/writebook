@@ -24,3 +24,12 @@
     opacity: 0.5;
   }
 }
+
+.badge--ink {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+
+  img {
+    opacity: 1;
+  }
+}
