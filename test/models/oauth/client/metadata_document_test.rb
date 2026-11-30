@@ -135,6 +135,19 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     assert_nil Oauth::Client.resolve(URL)
   end
 
+  test "a refused client_id is logged inspected and truncated, so it can't forge log lines" do
+    log, logger_before = StringIO.new, Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(log)
+
+    Oauth::Client.resolve("https://claude.ai/x\n[OAuth] Approved #{"a" * 300}")
+
+    assert_equal 1, log.string.lines.size
+    assert_includes log.string, '"https://claude.ai/x\\n[OAuth] Approved aaa'
+    assert_operator log.string.length, :<, 300
+  ensure
+    Rails.logger = logger_before
+  end
+
   private
     def assert_refused(url)
       assert_no_difference -> { Oauth::Client.count } do

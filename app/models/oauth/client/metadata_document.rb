@@ -65,7 +65,7 @@ module Oauth::Client::MetadataDocument
       self
     end
   rescue Oauth::ClientMetadataDocument::Invalid, ActiveRecord::RecordInvalid => error
-    Rails.logger.info "[OAuth] Refused the metadata document at #{uid}: #{error.message}"
+    Rails.logger.info "[OAuth] Refused the metadata document at #{uid.truncate(200).inspect}: #{error.message.inspect}"
     Rails.cache.write failure_cache_key, true, expires_in: FAILURE_TTL
     nil
   end
