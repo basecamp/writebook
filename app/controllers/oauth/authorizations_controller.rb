@@ -4,11 +4,16 @@
 # redirect URI either way. Third-party apps are never approved without asking,
 # and get read-only access unless the user picks more and the app asked for it.
 class Oauth::AuthorizationsController < ApplicationController
+  rate_limit to: 30, within: 1.minute, with: -> { render :rate_limited, status: :too_many_requests }
+
   # The client is checked before sign-in, so a request naming an unknown client
   # or an unregistered redirect URI shows an error page and never redirects
-  # anywhere. Read-only tokens are still refused first, as on every page.
+  # anywhere. Before sign-in only clients Writebook already knows are looked
+  # at: a metadata document is fetched only for a signed-in user. Read-only
+  # tokens are still refused first, as on every page.
   skip_before_action :require_authentication
-  before_action :set_client, :require_authentication, :ensure_signed_in_with_a_session
+  before_action :require_allowed_client_id, :check_known_client
+  before_action :require_authentication, :ensure_signed_in_with_a_session, :set_client
   before_action :validate_authorization_request, except: :destroy
 
   helper_method :authorization_request_params
@@ -28,19 +33,33 @@ class Oauth::AuthorizationsController < ApplicationController
   end
 
   private
-    # With outside apps off, nothing is fetched or looked up at all.
-    def set_client
-      if Current.account.outside_apps_off?
+    # With outside apps off nothing is looked up at all, and with verified
+    # apps only, nothing is fetched from a host that isn't recognized.
+    def require_allowed_client_id
+      unless Current.account.allows_outside_app_client_id?(params[:client_id])
         render :not_allowed, status: :forbidden
-      else
-        @client = Oauth::Client.resolve(params[:client_id])
-        @redirect_uri = params[:redirect_uri]
+      end
+    end
 
-        if !@client&.redirect_uri_registered?(@redirect_uri)
-          render :invalid, status: :bad_request
-        elsif !Current.account.allows_outside_app?(@client)
-          render :not_allowed, status: :forbidden
-        end
+    def check_known_client
+      if client = Oauth::Client.find_by_client_id(params[:client_id])
+        refuse_unusable_client(client)
+      elsif !Oauth::ClientMetadataDocument.url?(params[:client_id])
+        render :invalid, status: :bad_request
+      end
+    end
+
+    def set_client
+      @client = Oauth::Client.resolve(params[:client_id])
+      @redirect_uri = params[:redirect_uri]
+      refuse_unusable_client(@client)
+    end
+
+    def refuse_unusable_client(client)
+      if !client&.redirect_uri_registered?(params[:redirect_uri])
+        render :invalid, status: :bad_request
+      elsif !Current.account.allows_outside_app?(client)
+        render :not_allowed, status: :forbidden
       end
     end
 

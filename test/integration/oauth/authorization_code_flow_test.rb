@@ -175,9 +175,39 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert_match(/picked its own name/, response.body)
   end
 
-  test "an app whose metadata document can't be fetched gets the error page" do
+  test "an app whose metadata document can't be fetched gets the error page, and isn't fetched again for a while" do
+    cache_before, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+
     sign_in :david
     get new_oauth_authorization_url(authorization_params(client_id: "https://claude.ai/missing"))
+    assert_response :bad_request
+
+    get new_oauth_authorization_url(authorization_params(client_id: "https://claude.ai/missing"))
+    assert_response :bad_request
+    assert_equal 1, @fake_http.connections.size
+
+    travel 6.minutes
+    get new_oauth_authorization_url(authorization_params(client_id: "https://claude.ai/missing"))
+    assert_equal 2, @fake_http.connections.size
+  ensure
+    Rails.cache = cache_before
+  end
+
+  test "a metadata document is only fetched for a signed-in user" do
+    url = "https://claude.ai/oauth/client-metadata"
+    serve_metadata_document url, client_name: "Claude", redirect_uris: [ REDIRECT_URI ]
+
+    get new_oauth_authorization_url(authorization_params(client_id: url))
+    assert_redirected_to new_session_url
+    assert_empty @fake_http.connections
+
+    sign_in :david
+    get new_oauth_authorization_url(authorization_params(client_id: url))
+    assert_response :success
+    assert_equal 1, @fake_http.connections.size
+
+    sign_out
+    get new_oauth_authorization_url(authorization_params(client_id: url, redirect_uri: "https://example.com/callback"))
     assert_response :bad_request
   end
 

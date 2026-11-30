@@ -30,7 +30,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_130000) do
     t.text "custom_styles"
     t.text "embed_providers"
     t.integer "singleton_guard", default: 0, null: false
-    t.string "outside_apps", default: "any", null: false
+    t.string "outside_apps", default: "verified", null: false
     t.index ["singleton_guard"], name: "index_accounts_on_singleton_guard", unique: true
   end
 

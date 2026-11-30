@@ -6,14 +6,16 @@ require "resolv"
 # as JSON at that URL, instead of registering.
 #
 # Anyone who opens a consent page can make Writebook fetch a URL, so the fetch
-# only reaches public addresses, over https, follows no redirects, waits a few
-# seconds at most and reads at most a few kilobytes.
+# only reaches public addresses, over https, follows no redirects, takes at
+# most DEADLINE from looking up the host to reading the last byte, and reads at
+# most a few kilobytes.
 class Oauth::ClientMetadataDocument
   class Invalid < StandardError; end
 
   MAXIMUM_SIZE = 5.kilobytes
   MAXIMUM_URL_LENGTH = 2000
-  TIMEOUT = 3.seconds
+  DEADLINE = 5.seconds
+  DNS_TIMEOUT = 2.seconds
 
   NON_PUBLIC_RANGES = %w[
     0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12
@@ -26,7 +28,7 @@ class Oauth::ClientMetadataDocument
 
   # Tests swap these for fakes, as no request may leave the test suite.
   mattr_accessor :http, default: Net::HTTP
-  mattr_accessor :resolver, default: Resolv
+  mattr_accessor :resolver, default: Resolv::DNS.new.tap { it.timeouts = DNS_TIMEOUT.to_i }
 
   attr_reader :url
 
@@ -41,6 +43,7 @@ class Oauth::ClientMetadataDocument
   # The document's client_name and redirect_uris. The redirect URIs are held
   # to the same rules as a registration's when the client is saved.
   def fetch
+    @deadline = monotonic_now + DEADLINE
     metadata = parse(download)
 
     if metadata["client_id"] != url
@@ -58,8 +61,9 @@ class Oauth::ClientMetadataDocument
     def download
       body = +""
 
-      http.start(uri.host, uri.port, nil, ipaddr: public_address, use_ssl: true,
-          open_timeout: TIMEOUT, read_timeout: TIMEOUT, write_timeout: TIMEOUT, ssl_timeout: TIMEOUT) do |connection|
+      address = public_address
+
+      http.start(uri.host, uri.port, nil, ipaddr: address, use_ssl: true, **timeouts) do |connection|
         connection.request_get(uri.request_uri, "Accept" => "application/json") do |response|
           if response.code != "200"
             raise Invalid, "The document answered #{response.code}"
@@ -68,6 +72,7 @@ class Oauth::ClientMetadataDocument
           response.read_body do |chunk|
             body << chunk
             raise Invalid, "The document is over #{MAXIMUM_SIZE} bytes" if body.bytesize > MAXIMUM_SIZE
+            remaining_time
           end
         end
       end
@@ -100,6 +105,23 @@ class Oauth::ClientMetadataDocument
       else
         addresses.first.to_s
       end
+    end
+
+    # Each step may only take what's left of the deadline, so a server that
+    # trickles bytes can't hold the request open for long.
+    def timeouts
+      remaining = remaining_time
+      { open_timeout: remaining, read_timeout: remaining, write_timeout: remaining, ssl_timeout: remaining }
+    end
+
+    def remaining_time
+      (@deadline - monotonic_now).tap do |remaining|
+        raise Invalid, "Fetching the document took over #{DEADLINE.inspect}" unless remaining.positive?
+      end
+    end
+
+    def monotonic_now
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
     def parse(body)

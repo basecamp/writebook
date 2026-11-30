@@ -5,11 +5,16 @@
 # A document on one of RECOGNIZED_HOSTS marks the app as verified: the host is
 # the one fact about the app that Writebook checked itself. Verified apps still
 # ask for consent every time.
+#
+# A document that can't be fetched or doesn't hold up isn't fetched again for
+# FAILURE_TTL, so a failing URL can't be used to make Writebook fetch it on
+# every request.
 module Oauth::Client::MetadataDocument
   extend ActiveSupport::Concern
 
   RECOGNIZED_HOSTS = %w[ claude.ai chatgpt.com cursor.com ].freeze
   CACHE_TTL = 1.hour
+  FAILURE_TTL = 5.minutes
 
   class_methods do
     def resolve(client_id)
@@ -25,6 +30,12 @@ module Oauth::Client::MetadataDocument
         find_by_client_id(client_id)
       end
     end
+
+    def recognized_client_id?(client_id)
+      Oauth::ClientMetadataDocument.url?(client_id) && URI.parse(client_id).host.in?(RECOGNIZED_HOSTS)
+    rescue URI::InvalidURIError
+      false
+    end
   end
 
   def metadata_document?
@@ -36,7 +47,7 @@ module Oauth::Client::MetadataDocument
   end
 
   def verified?
-    metadata_document? && metadata_document_host.in?(RECOGNIZED_HOSTS)
+    metadata_document? && self.class.recognized_client_id?(uid)
   end
 
   def metadata_document_host
@@ -46,10 +57,18 @@ module Oauth::Client::MetadataDocument
   # Returns nil when the document can't be fetched or doesn't hold up, so the
   # app is refused rather than served from a copy Writebook couldn't confirm.
   def refresh_metadata_document
-    update! **Oauth::ClientMetadataDocument.new(uid).fetch, metadata_expires_at: CACHE_TTL.from_now
-    self
+    unless Rails.cache.exist?(failure_cache_key)
+      update! **Oauth::ClientMetadataDocument.new(uid).fetch, metadata_expires_at: CACHE_TTL.from_now
+      self
+    end
   rescue Oauth::ClientMetadataDocument::Invalid, ActiveRecord::RecordInvalid => error
     Rails.logger.info "[OAuth] Refused the metadata document at #{uid}: #{error.message}"
+    Rails.cache.write failure_cache_key, true, expires_in: FAILURE_TTL
     nil
   end
+
+  private
+    def failure_cache_key
+      "oauth/client_metadata_document/failed/#{Digest::SHA256.hexdigest(uid)}"
+    end
 end

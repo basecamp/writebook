@@ -33,6 +33,7 @@ class Oauth::Client < ApplicationRecord
   # clears out the ones that registered and were never used.
   after_create_commit -> { self.class.prune_unused_later }
 
+  scope :ever_connected, -> { where(id: Oauth::RefreshToken.select(:client_id)) }
   scope :connected_by, ->(user) { where(id: user.oauth_refresh_tokens.active.select(:client_id)) }
 
   class << self
@@ -62,6 +63,16 @@ class Oauth::Client < ApplicationRecord
 
     def prune_unused
       where.missing(:refresh_tokens).where(created_at: ...UNUSED_CLIENT_LIFETIME.ago).destroy_all
+    end
+
+    # Per client id, for every client in the relation, in one query each.
+    def connected_user_counts
+      Oauth::RefreshToken.active.where(client_id: select(:id)).group(:client_id).distinct.count(:user_id)
+    end
+
+    def last_used_times
+      Oauth::AccessToken.joins(:refresh_token).where(oauth_refresh_tokens: { client_id: select(:id) })
+        .group("oauth_refresh_tokens.client_id").maximum(:last_used_at)
     end
 
     def find_by_client_id(client_id)
@@ -107,13 +118,6 @@ class Oauth::Client < ApplicationRecord
     revoke_access refresh_tokens, authorization_codes
   end
 
-  def connected_users_count
-    refresh_tokens.active.distinct.count(:user_id)
-  end
-
-  def last_used_at
-    Oauth::AccessToken.joins(:refresh_token).where(oauth_refresh_tokens: { client_id: id }).maximum(:last_used_at)
-  end
 
   private
     # Unredeemed codes go too, or an app holding one it was just given could

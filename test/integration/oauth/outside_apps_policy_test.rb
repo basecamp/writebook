@@ -9,7 +9,11 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
     serve_metadata_document UNVERIFIED_URL, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]
   end
 
-  test "any app is allowed by default" do
+  test "new accounts allow only verified apps" do
+    assert Account.new.outside_apps_verified?
+  end
+
+  test "any allows every app" do
     assert accounts(:signal).outside_apps_any?
 
     register
@@ -41,6 +45,7 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
 
     authorize UNVERIFIED_URL, "https://apps.example.com/callback"
     assert_response :forbidden
+    assert_equal [ "claude.ai" ], @fake_http.connections.pluck(:host)
 
     authorize oauth_clients(:claude).uid, "https://claude.ai/api/mcp/auth_callback"
     assert_response :forbidden

@@ -14,7 +14,7 @@ class Accounts::OutsideApps::ConnectionsControllerTest < ActionDispatch::Integra
     assert jasons.reload.revoked?
     assert jasons_access_token.reload.revoked?
     assert_not oauth_refresh_tokens(:davids).reload.revoked?
-    assert_equal 0, oauth_clients(:claude).connected_users_count
+    assert_empty Oauth::Client.where(id: oauth_clients(:claude)).connected_user_counts
   end
 
   test "destroy is for administrators only" do
