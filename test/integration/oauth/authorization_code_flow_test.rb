@@ -184,7 +184,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     sign_in :david
     get new_oauth_authorization_url(authorization_params)
     assert_response :success
-    assert_select "#verified", text: "Verified"
+    assert_select "#unverified", count: 0
     assert_no_match(/We haven't verified this app/, response.body)
 
     post oauth_authorization_url, params: authorization_params(access: "read write")
@@ -200,11 +200,11 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     sign_in :david
     get new_oauth_authorization_url(authorization_params(client_id: url, redirect_uri: "https://apps.example.com/callback"))
     assert_response :success
-    assert_select "#verified", count: 0
+    assert_select "#unverified"
     assert_match(/We haven't verified this app/, response.body)
 
     get new_oauth_authorization_url(authorization_params)
-    assert_select "#verified", count: 0
+    assert_select "#unverified"
     assert_match(/We haven't verified this app/, response.body)
   end
 

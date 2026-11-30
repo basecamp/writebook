@@ -20,10 +20,8 @@
     <% end %>
   </p>
 
-  <% if @client.verified? %>
-    <p id="verified"><%= render "oauth/verified_badge" %></p>
-  <% else %>
-    <p>
+  <% unless @client.verified? %>
+    <p id="unverified">
       <span class="txt-highlight">We haven't verified this app.</span>
       Only connect it if you trust <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
     </p>
