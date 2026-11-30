@@ -10,6 +10,8 @@ class Account < ApplicationRecord
   # connect: none, only verified ones (Oauth::Client#verified?), or any.
   enum :outside_apps, %w[ off verified any ].index_by(&:itself), prefix: true, validate: true
 
+  after_update :disconnect_disallowed_outside_apps, if: :saved_change_to_outside_apps?
+
   # For a client_id before it's looked up, so a verified-only account never
   # fetches a document from a host it doesn't recognize.
   def allows_outside_app_client_id?(client_id)
@@ -31,4 +33,11 @@ class Account < ApplicationRecord
       false
     end
   end
+
+  private
+    def disconnect_disallowed_outside_apps
+      Oauth::Client.holding_access.find_each do |client|
+        client.disconnect_everyone unless allows_outside_app?(client)
+      end
+    end
 end

@@ -33,6 +33,10 @@ class Oauth::Client < ApplicationRecord
   # clears out the ones that registered and were never used.
   after_create_commit -> { self.class.prune_unused_later }
 
+  scope :holding_access, -> do
+    where(id: Oauth::RefreshToken.where(revoked_at: nil).select(:client_id))
+      .or(where(id: Oauth::AuthorizationCode.where(redeemed_at: nil).select(:client_id)))
+  end
   scope :ever_connected, -> { where(id: Oauth::RefreshToken.select(:client_id)) }
   scope :connected_by, ->(user) { where(id: user.oauth_refresh_tokens.active.select(:client_id)) }
 

@@ -98,6 +98,32 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
     assert_equal "unauthorized_client", response.parsed_body["error"]
   end
 
+  test "switching to verified only disconnects apps that aren't verified, and keeps verified ones" do
+    sign_in :david
+    authorize VERIFIED_URL, "https://claude.ai/api/mcp/auth_callback"
+    verified = Oauth::Client.find_by_client_id(VERIFIED_URL)
+    verified_token = Oauth::RefreshToken.generate!(user: users(:david), scope: Oauth::Scoped::READ, client: verified)
+    pending_code = approved_code(oauth_clients(:claude).uid, "https://claude.ai/api/mcp/auth_callback")
+
+    accounts(:signal).update!(outside_apps: "verified")
+
+    assert oauth_refresh_tokens(:davids_claude).reload.revoked?
+    assert oauth_access_tokens(:davids_claude).reload.revoked?
+    assert_not Oauth::AuthorizationCode.find_by_raw_code(pending_code)
+    assert_not verified_token.reload.revoked?
+  end
+
+  test "switching off disconnects every outside app and leaves the CLI alone" do
+    sign_in :david
+    pending_code = approved_code(oauth_clients(:claude).uid, "https://claude.ai/api/mcp/auth_callback")
+
+    accounts(:signal).update!(outside_apps: "off")
+
+    assert oauth_refresh_tokens(:davids_claude).reload.revoked?
+    assert_not Oauth::AuthorizationCode.find_by_raw_code(pending_code)
+    assert_not oauth_refresh_tokens(:davids).reload.revoked?
+  end
+
   test "administrators change the setting on the outside apps page" do
     sign_in :david
     get account_outside_apps_url
@@ -132,6 +158,11 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
     def authorization_params(client_id, redirect_uri)
       { client_id: client_id, redirect_uri: redirect_uri, response_type: "code",
         code_challenge: Oauth::Pkce.challenge_for("v" * 43), code_challenge_method: "S256" }
+    end
+
+    def approved_code(client_id, redirect_uri)
+      post oauth_authorization_url, params: authorization_params(client_id, redirect_uri)
+      Rack::Utils.parse_query(URI.parse(response.location).query).fetch("code")
     end
 
     def refresh(client_id, refresh_token)
