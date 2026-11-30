@@ -3,9 +3,15 @@
 <div class="panel shadow center margin-block-double">
   <h1 class="margin-block-end">Connect <%= @client.display_name %>?</h1>
 
+  <% if @client.verified? %>
+    <p id="verified">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
+  <% end %>
+
   <p>
     Connecting sends you to <strong id="redirect_host"><%= URI.parse(@redirect_uri).host %></strong>.
-    <% if @client.name %>The app picked its own name, so only<% else %>Only<% end %> connect it if you started this from an app you trust.
+    <% unless @client.verified? %>
+      <% if @client.name %>The app picked its own name, so only<% else %>Only<% end %> connect it if you started this from an app you trust.
+    <% end %>
   </p>
 
   <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>

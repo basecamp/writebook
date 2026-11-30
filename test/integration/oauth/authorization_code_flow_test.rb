@@ -143,6 +143,44 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "an app identified by a metadata document on a recognized host is shown as verified, and still asks" do
+    url = "https://claude.ai/oauth/client-metadata"
+    serve_metadata_document url, client_name: "Claude", redirect_uris: [ REDIRECT_URI ]
+    @client = Oauth::Client.new(uid: url)
+
+    sign_in :david
+    get new_oauth_authorization_url(authorization_params)
+    assert_response :success
+    assert_select "#verified", text: /Verified: this app's details come from claude.ai/
+    assert_no_match(/picked its own name/, response.body)
+
+    post oauth_authorization_url, params: authorization_params(access: "read write")
+    exchange code_from_redirect
+    assert_response :success
+    assert_equal url, Oauth::RefreshToken.find_by_raw_token(response.parsed_body["refresh_token"]).client.uid
+  end
+
+  test "an app identified by a metadata document elsewhere, or registered, is not shown as verified" do
+    url = "https://apps.example.com/client.json"
+    serve_metadata_document url, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]
+
+    sign_in :david
+    get new_oauth_authorization_url(authorization_params(client_id: url, redirect_uri: "https://apps.example.com/callback"))
+    assert_response :success
+    assert_select "#verified", count: 0
+    assert_match(/picked its own name/, response.body)
+
+    get new_oauth_authorization_url(authorization_params)
+    assert_select "#verified", count: 0
+    assert_match(/picked its own name/, response.body)
+  end
+
+  test "an app whose metadata document can't be fetched gets the error page" do
+    sign_in :david
+    get new_oauth_authorization_url(authorization_params(client_id: "https://claude.ai/missing"))
+    assert_response :bad_request
+  end
+
   test "an app without a name is named after the host it redirects to" do
     @client = oauth_clients(:unnamed)
 

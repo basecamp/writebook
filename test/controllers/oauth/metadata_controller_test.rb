@@ -17,6 +17,7 @@ class Oauth::MetadataControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "S256" ], metadata["code_challenge_methods_supported"]
     assert_equal [ "none" ], metadata["token_endpoint_auth_methods_supported"]
     assert_equal [ "read", "write" ], metadata["scopes_supported"]
+    assert metadata["client_id_metadata_document_supported"]
   end
 
   test "show is at the well-known path" do

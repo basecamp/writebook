@@ -1,0 +1,105 @@
+require "test_helper"
+
+class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
+  URL = "https://claude.ai/oauth/claude-code-client-metadata"
+  REDIRECT_URIS = [ "http://localhost/callback", "https://claude.ai/api/mcp/auth_callback" ]
+
+  test "a valid document provisions a verified client, cached until it goes stale" do
+    serve_metadata_document URL, client_name: "Claude Code", redirect_uris: REDIRECT_URIS
+
+    client = Oauth::Client.resolve(URL)
+    assert client.persisted?
+    assert client.verified?
+    assert_equal "Claude Code", client.name
+    assert_equal REDIRECT_URIS, client.redirect_uris
+    assert_equal "claude.ai", client.metadata_document_host
+
+    connection = @fake_http.connections.sole
+    assert_equal "claude.ai", connection[:host]
+    assert_equal "203.0.113.10", connection[:ipaddr]
+    assert_nil connection[:proxy]
+    assert connection[:use_ssl]
+
+    serve_metadata_document URL, client_name: "Renamed", redirect_uris: REDIRECT_URIS
+    assert_equal client, Oauth::Client.resolve(URL)
+    assert_equal "Claude Code", client.reload.name
+    assert_equal 1, @fake_http.connections.size
+
+    travel 2.hours
+    assert_equal "Renamed", Oauth::Client.resolve(URL).name
+  end
+
+  test "a document on a host that isn't recognized is not verified" do
+    url = "https://apps.example.com/client.json"
+    serve_metadata_document url, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]
+
+    client = Oauth::Client.resolve(url)
+    assert client.metadata_document?
+    assert_not client.verified?
+    assert_not oauth_clients(:claude).verified?
+  end
+
+  test "a document is refused when its client_id doesn't match its URL" do
+    serve_metadata_document URL, body: { client_id: "https://claude.ai/other", redirect_uris: REDIRECT_URIS }.to_json
+    assert_refused URL
+  end
+
+  test "a document is refused when its redirect URIs are unsafe" do
+    [ [ "http://example.com/callback" ], [ "claudecode://callback" ], [ "https://claude.ai/cb#fragment" ], [], nil ].each do |redirect_uris|
+      serve_metadata_document URL, redirect_uris: redirect_uris
+      assert_refused URL
+    end
+  end
+
+  test "a document over 5 kilobytes is refused" do
+    serve_metadata_document URL, client_name: "Claude Code", redirect_uris: REDIRECT_URIS, logo_uri: "https://claude.ai/#{"x" * 6.kilobytes}"
+    assert_refused URL
+  end
+
+  test "a host resolving to a private, loopback or link-local address is never fetched" do
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS
+
+    [ [ "10.0.0.5" ], [ "127.0.0.1" ], [ "169.254.169.254" ], [ "::1" ], [ "fd00::1" ], [ "::ffff:127.0.0.1" ],
+      [ "203.0.113.10", "192.168.1.1" ], [] ].each do |addresses|
+      @fake_resolver.addresses["claude.ai"] = addresses
+      assert_refused URL
+    end
+
+    assert_empty @fake_http.connections
+  end
+
+  test "malformed documents, failed responses and odd URLs are refused" do
+    serve_metadata_document URL, body: "not json"
+    assert_refused URL
+
+    serve_metadata_document URL, body: [ URL ].to_json
+    assert_refused URL
+
+    serve_metadata_document URL, code: "302", body: ""
+    assert_refused URL
+
+    serve_metadata_document URL, token_endpoint_auth_method: "client_secret_basic", redirect_uris: REDIRECT_URIS
+    assert_refused URL
+
+    [ "https://claude.ai", "https://claude.ai/", "https://user@claude.ai/client", "https://claude.ai/a/../client", "https://claude.ai/client#x" ].each do |url|
+      serve_metadata_document url, redirect_uris: REDIRECT_URIS
+      assert_refused url
+    end
+  end
+
+  test "a client whose document stops holding up is refused once its cache is stale" do
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS
+    assert Oauth::Client.resolve(URL)
+
+    serve_metadata_document URL, code: "404", body: ""
+    travel 2.hours
+    assert_nil Oauth::Client.resolve(URL)
+  end
+
+  private
+    def assert_refused(url)
+      assert_no_difference -> { Oauth::Client.count } do
+        assert_nil Oauth::Client.resolve(url), url
+      end
+    end
+end

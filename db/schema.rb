@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_120000) do
   create_table "accesses", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "book_id", null: false
@@ -160,6 +160,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_30_120000) do
     t.json "redirect_uris", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "metadata_expires_at"
     t.index ["uid"], name: "index_oauth_clients_on_uid", unique: true
   end
 

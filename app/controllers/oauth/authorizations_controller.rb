@@ -29,7 +29,7 @@ class Oauth::AuthorizationsController < ApplicationController
 
   private
     def set_client
-      @client = Oauth::Client.find_by_client_id(params[:client_id])
+      @client = Oauth::Client.resolve(params[:client_id])
       @redirect_uri = params[:redirect_uri]
 
       unless @client&.redirect_uri_registered?(@redirect_uri)

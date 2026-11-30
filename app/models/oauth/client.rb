@@ -5,9 +5,14 @@
 # itself with PKCE when it redeems an authorization code. A client may register
 # without a name, and is then named after the host it redirects to.
 #
+# An app can also identify itself by the URL of a metadata document instead of
+# registering (Oauth::Client::MetadataDocument).
+#
 # The CLI isn't a row. It's the built-in client Oauth::CLIENT_ID, and the
 # tokens it holds have no client.
 class Oauth::Client < ApplicationRecord
+  include MetadataDocument
+
   GRANT_TYPES = %w[ authorization_code refresh_token ].freeze
   LOOPBACK_HOSTS = %w[ 127.0.0.1 ::1 localhost ].freeze
   REDIRECT_URIS_MAXIMUM = 10
