@@ -30,6 +30,16 @@ You can configure the SSL setting with the following environment variables:
 - `SSL_DOMAIN` - enable automatic SSL via Let's Encrypt for the given domain name
 - `DISABLE_SSL` - alternatively, set `DISABLE_SSL` to serve over plain HTTP
 
+## Connecting AI agents
+
+Agents like Claude and ChatGPT can read and change books through an MCP server
+that you run next to Writebook. To let Writebook work with it, set:
+
+- `MCP_SERVER_URL` - the MCP server's address followed by `/mcp`, like `https://mcp.example.com/mcp`
+- `MCP_SERVER_SECRET` - a secret of at least 32 characters that the MCP server also has
+
+[Running the MCP server](https://github.com/basecamp/writebook-cli/blob/main/doc/mcp-server.md) explains how to set up both, with ONCE or by hand.
+
 ## Running in development
 
 Install dependencies:
