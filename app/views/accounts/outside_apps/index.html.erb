@@ -21,28 +21,46 @@
     <p class="txt-align-start margin-none">Apps such as AI assistants that people on this account can connect to Writebook.</p>
 
     <%= form_with model: Current.account, url: account_outside_app_policy_url, method: :patch, class: "flex flex-column gap", data: { turbo: false } do |form| %>
-      <label class="confirmation">
-        <%= form.radio_button :outside_apps, "any" %>
-        <span>Allow any app</span>
-      </label>
+      <div class="flex align-center gap">
+        <%= translation_button(:outside_apps_any) %>
+        <label class="confirmation flex-item-grow">
+          <%= form.radio_button :outside_apps, "any" %>
+          <span>Allow any app</span>
+        </label>
+      </div>
 
-      <label class="confirmation">
-        <%= form.radio_button :outside_apps, "verified" %>
-        <span>Allow only verified apps</span>
-      </label>
+      <div class="flex align-center gap">
+        <%= translation_button(:outside_apps_verified) %>
+        <label class="confirmation flex-item-grow">
+          <%= form.radio_button :outside_apps, "verified" %>
+          <span>Allow only verified apps</span>
+        </label>
+      </div>
 
-      <label class="confirmation">
-        <%= form.radio_button :outside_apps, "off" %>
-        <span>Don't allow outside apps</span>
-      </label>
+      <div class="flex align-center gap">
+        <%= translation_button(:outside_apps_off) %>
+        <label class="confirmation flex-item-grow">
+          <%= form.radio_button :outside_apps, "off" %>
+          <span>Don't allow outside apps</span>
+        </label>
+      </div>
 
-      <p class="txt-align-start margin-none">
-        Verified apps today: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %>.
-        Other apps need “Allow any app”. The Writebook command-line tool works with every setting.
-      </p>
+      <div class="flex align-center gap">
+        <%= translation_button(:verified_apps) %>
+        <p class="txt-align-start margin-none">
+          Verified apps today: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %>.
+          Other apps need “Allow any app”. The Writebook command-line tool works with every setting.
+        </p>
+      </div>
 
       <button type="submit" class="btn center">Save</button>
     <% end %>
+  </div>
+</div>
+
+<div class="panel margin-block-double shadow center">
+  <div class="flex flex-column gap txt-medium--responsive">
+    <strong class="txt-align-start">Connected apps</strong>
 
     <% if @clients.any? %>
       <ul role="list" class="flex flex-column gap">
