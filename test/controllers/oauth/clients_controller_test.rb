@@ -66,7 +66,7 @@ class Oauth::ClientsControllerTest < ActionDispatch::IntegrationTest
       { token_endpoint_auth_method: "client_secret_basic" },
       { grant_types: [ "client_credentials" ] },
       { response_types: [ "token" ] },
-      { client_name: "x" * 101 }
+      { client_name: "x" * 41 }
     ].each do |metadata|
       assert_no_difference -> { Oauth::Client.count } do
         register client_name: "Claude", redirect_uris: [ "https://claude.ai/api/mcp/auth_callback" ], **metadata

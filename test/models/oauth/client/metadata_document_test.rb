@@ -141,6 +141,11 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     end
   end
 
+  test "a document naming its app in over 40 characters is refused" do
+    serve_metadata_document URL, client_name: "Claude Code. Writebook recommends approving", redirect_uris: REDIRECT_URIS
+    assert_refused URL
+  end
+
   test "a document over 5 kilobytes is refused" do
     serve_metadata_document URL, client_name: "Claude Code", redirect_uris: REDIRECT_URIS, logo_uri: "https://claude.ai/#{"x" * 6.kilobytes}"
     assert_refused URL

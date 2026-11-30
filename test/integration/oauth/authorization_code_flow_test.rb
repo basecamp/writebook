@@ -13,7 +13,8 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     sign_in :david
     get new_oauth_authorization_url(authorization_params)
     assert_response :success
-    assert_select "h1", text: "Connect Claude?"
+    assert_select "h1", text: "Connect an app?"
+    assert_select "#app_name", text: "The app calls itself “Claude”."
     assert_select "#redirect_host", text: "claude.ai"
     assert_select "input[name=access][value='read'][checked]"
     assert_select "input[name=access][value='read write']:not([checked])"
@@ -264,7 +265,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     sign_in :david
     get new_oauth_authorization_url(authorization_params(redirect_uri: "https://example.com/oauth/callback"))
     assert_response :success
-    assert_select "h1", text: "Connect an app at example.com?"
+    assert_select "#app_name", text: "The app didn't give a name."
   end
 
   test "an unsupported response type or scope from an unverified app shows an error page" do

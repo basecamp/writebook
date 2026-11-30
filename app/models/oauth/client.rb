@@ -31,7 +31,8 @@ class Oauth::Client < ApplicationRecord
   has_many :refresh_tokens, class_name: "Oauth::RefreshToken"
 
   validates :uid, presence: true
-  validates :name, length: { maximum: 100 }
+  # Short, as the consent page shows it and an app picks it itself.
+  validates :name, length: { maximum: 40 }
   validate :redirect_uris_are_safe
 
   before_validation -> { self.uid ||= SecureRandom.base58(32) }, on: :create

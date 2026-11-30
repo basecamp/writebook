@@ -1,7 +1,15 @@
-<% content_for(:title) { "Connect #{@client.display_name}" } %>
+<% content_for(:title) { "Connect an app" } %>
 
 <div class="panel shadow center margin-block-double">
-  <h1 class="margin-block-end">Connect <%= @client.display_name %>?</h1>
+  <h1 class="margin-block-end">Connect an app?</h1>
+
+  <p id="app_name">
+    <% if @client.name %>
+      The app calls itself <strong>“<%= @client.name %>”</strong>.
+    <% else %>
+      The app didn't give a name.
+    <% end %>
+  </p>
 
   <% if @client.verified? %>
     <p id="verified">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
