@@ -19,15 +19,18 @@ module ClientMetadataDocumentTestHelper
       end
     end
 
-    attr_reader :documents, :connections
+    attr_reader :documents, :connections, :unreachable_addresses
 
     def initialize
       @documents = {}
       @connections = []
+      @unreachable_addresses = []
     end
 
     def start(host, port, proxy, **options)
       connections << { host: host, proxy: proxy, **options }
+      raise Errno::ENETUNREACH if options[:ipaddr].in?(unreachable_addresses)
+
       @host = host
       yield self
     end

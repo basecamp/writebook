@@ -16,6 +16,7 @@ class Oauth::ClientMetadataDocument
   MAXIMUM_URL_LENGTH = 2000
   DEADLINE = 5.seconds
   DNS_TIMEOUT = 2.seconds
+  CONNECT_TIMEOUT = 2.seconds
 
   NON_PUBLIC_RANGES = %w[
     0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12
@@ -58,10 +59,21 @@ class Oauth::ClientMetadataDocument
   end
 
   private
+    # Tries each address in turn, IPv4 first, as many servers can't reach IPv6.
     def download
-      body = +""
+      addresses = public_addresses
 
-      address = public_address
+      addresses.each do |address|
+        return download_from(address)
+      rescue Net::OpenTimeout, SystemCallError
+        raise if address == addresses.last
+      end
+    rescue *NETWORK_ERRORS => error
+      raise Invalid, "The document couldn't be fetched: #{error.class}"
+    end
+
+    def download_from(address)
+      body = +""
 
       http.start(uri.host, uri.port, nil, ipaddr: address, use_ssl: true, **timeouts) do |connection|
         connection.request_get(uri.request_uri, "Accept" => "application/json") do |response|
@@ -78,8 +90,6 @@ class Oauth::ClientMetadataDocument
       end
 
       body
-    rescue *NETWORK_ERRORS => error
-      raise Invalid, "The document couldn't be fetched: #{error.class}"
     end
 
     # The spec requires a path, and a URL with a fragment, credentials or dot
@@ -95,15 +105,15 @@ class Oauth::ClientMetadataDocument
       raise Invalid, "The client_id isn't a valid URL"
     end
 
-    # The connection goes to the address checked here, so a DNS answer that
+    # The connection goes to an address checked here, so a DNS answer that
     # changes between the check and the request can't point it elsewhere.
-    def public_address
+    def public_addresses
       addresses = resolver.getaddresses(uri.hostname).map { IPAddr.new(it) }
 
       if addresses.empty? || addresses.any? { |address| NON_PUBLIC_RANGES.any? { it.include?(address) } }
         raise Invalid, "The document's host doesn't resolve to a public address"
       else
-        addresses.first.to_s
+        addresses.partition(&:ipv4?).flatten.map(&:to_s)
       end
     end
 
@@ -111,7 +121,7 @@ class Oauth::ClientMetadataDocument
     # trickles bytes can't hold the request open for long.
     def timeouts
       remaining = remaining_time
-      { open_timeout: remaining, read_timeout: remaining, write_timeout: remaining, ssl_timeout: remaining }
+      { open_timeout: [ remaining, CONNECT_TIMEOUT.to_f ].min, read_timeout: remaining, write_timeout: remaining, ssl_timeout: remaining }
     end
 
     def remaining_time

@@ -29,6 +29,30 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     assert_equal "Renamed", Oauth::Client.resolve(URL).name
   end
 
+  test "IPv4 addresses are tried first, then each address in turn until one connects" do
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS
+    @fake_resolver.addresses["claude.ai"] = [ "2607:6bc0::10", "160.79.104.10" ]
+
+    assert Oauth::Client.resolve(URL)
+    assert_equal [ "160.79.104.10" ], @fake_http.connections.pluck(:ipaddr)
+
+    travel 2.hours
+    @fake_http.connections.clear
+    @fake_http.unreachable_addresses << "160.79.104.10"
+
+    assert Oauth::Client.resolve(URL)
+    assert_equal [ "160.79.104.10", "2607:6bc0::10" ], @fake_http.connections.pluck(:ipaddr)
+  end
+
+  test "a document is refused when no address connects" do
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS
+    @fake_resolver.addresses["claude.ai"] = [ "2607:6bc0::10", "160.79.104.10" ]
+    @fake_http.unreachable_addresses.push "2607:6bc0::10", "160.79.104.10"
+
+    assert_refused URL
+    assert_equal 2, @fake_http.connections.size
+  end
+
   test "a document on a host that isn't recognized is not verified" do
     url = "https://apps.example.com/client.json"
     serve_metadata_document url, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]
