@@ -23,7 +23,7 @@
     </p>
   <% end %>
 
-  <p>It will act as you.</p>
+  <p>It will act as you on <strong><%= request.host %></strong>, with the access you choose below.</p>
 
   <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
     <% authorization_request_params.each do |name, value| %>
@@ -51,7 +51,13 @@
   <% end %>
 
   <div class="flex gap justify-center margin-block">
-    <%= button_to "Deny", oauth_authorization_url, method: :delete, params: authorization_request_params, class: "btn", form: { data: { turbo: false } } %>
-    <button type="submit" form="connect_app" class="btn btn--reversed">Connect</button>
+    <%= button_to oauth_authorization_url, method: :delete, params: authorization_request_params, class: "btn", form: { data: { turbo: false } } do %>
+      <%= image_tag "remove.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
+      <span class="for-screen-reader">Deny</span>
+    <% end %>
+    <button type="submit" form="connect_app" class="btn btn--reversed">
+      <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+      <span class="for-screen-reader">Connect</span>
+    </button>
   </div>
 </div>

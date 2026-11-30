@@ -43,7 +43,10 @@
         Other apps need “Allow any app”. The Writebook command-line tool works with every setting.
       </p>
 
-      <button type="submit" class="btn center">Save</button>
+      <button type="submit" class="btn btn--reversed center">
+        <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+        <span class="for-screen-reader">Save</span>
+      </button>
     <% end %>
   </div>
 </div>

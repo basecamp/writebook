@@ -54,8 +54,14 @@
   <% end %>
 
   <div class="flex gap justify-center margin-block">
-    <%= button_to "Deny", oauth_device_verification_url(user_code: @grant.user_code),
-          method: :delete, class: "btn", form: { data: { turbo: false } } %>
-    <button type="submit" form="connect_device" class="btn btn--reversed">Connect</button>
+    <%= button_to oauth_device_verification_url(user_code: @grant.user_code),
+          method: :delete, class: "btn", form: { data: { turbo: false } } do %>
+      <%= image_tag "remove.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
+      <span class="for-screen-reader">Deny</span>
+    <% end %>
+    <button type="submit" form="connect_device" class="btn btn--reversed">
+      <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+      <span class="for-screen-reader">Connect</span>
+    </button>
   </div>
 </div>
