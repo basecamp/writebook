@@ -1,3 +1,6 @@
+require "net/http"
+require "resolv"
+
 # Fetches a Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document):
 # an app whose client_id is an https URL publishes its name and redirect URIs
 # as JSON at that URL, instead of registering.
