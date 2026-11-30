@@ -3,7 +3,6 @@
     <%= translation_button(:api_tokens) %>
     <strong class="txt-align-start">Read-only API tokens</strong>
   </div>
-  <p class="txt-align-start margin-none">For scripts and agents: a token reads the books you can read, and can't change anything.</p>
 
   <% if user.api_tokens.any? %>
     <ul role="list" class="flex flex-column gap">

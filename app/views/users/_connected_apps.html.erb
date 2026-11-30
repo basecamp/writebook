@@ -3,7 +3,6 @@
     <%= translation_button(:connected_apps) %>
     <strong class="txt-align-start">Connected apps</strong>
   </div>
-  <p class="txt-align-start margin-none">Apps you connected to Writebook, such as AI assistants. Disconnecting one stops it from reaching your books.</p>
 
   <ul role="list" class="flex flex-column gap">
     <% Oauth::Client.connected_by(user).order(:created_at).each do |client| %>

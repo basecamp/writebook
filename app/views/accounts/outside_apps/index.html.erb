@@ -21,7 +21,6 @@
       <span class="txt-medium"><%= translation_button(:outside_apps) %></span>
       <h1 class="margin-none">Outside apps</h1>
     </div>
-    <p class="txt-align-start margin-none">Apps such as AI assistants that people on this account can connect to Writebook.</p>
 
     <%= form_with model: Current.account, url: account_outside_app_policy_url, method: :patch, class: "flex flex-column gap", data: { turbo: false } do |form| %>
       <label class="confirmation">
@@ -55,7 +54,6 @@
       <%= translation_button(:connected_outside_apps) %>
       <strong class="txt-align-start">Connected apps</strong>
     </div>
-    <p class="txt-align-start margin-none">Apps people on this account connected. Disconnecting one stops it for everyone.</p>
 
     <% if @clients.any? %>
       <ul role="list" class="flex flex-column gap">
