@@ -1,5 +1,5 @@
 class Accounts::CustomStylesController < ApplicationController
-  before_action :ensure_can_administer, :set_account
+  before_action :ensure_can_administer, :refuse_outside_app_token, :set_account
 
   def edit
   end

@@ -35,8 +35,12 @@ class Oauth::AccessToken < ApplicationRecord
     end
   end
 
+  def client
+    refresh_token&.client
+  end
+
   def issued_to?(client)
-    refresh_token&.client == client
+    self.client == client
   end
 
   def active?

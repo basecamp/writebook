@@ -27,9 +27,11 @@
   </nav>
 <% end %>
 
-<div class="panel borderless center pad fill-shade flex flex-column margin-block">
-  <%= render "invite" %>
-</div>
+<% unless outside_app_token? %>
+  <div class="panel borderless center pad fill-shade flex flex-column margin-block">
+    <%= render "invite" %>
+  </div>
+<% end %>
 
 <div class="panel borderless center pad fill-none flex flex-column gap">
   <%= render @users %>
