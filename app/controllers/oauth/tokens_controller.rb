@@ -1,5 +1,9 @@
 class Oauth::TokensController < Oauth::BaseController
-  before_action :require_recognized_client, :require_allowed_client
+  before_action :require_recognized_client, :require_allowed_client, unless: :token_exchange?
+  before_action :require_mcp_server, if: :token_exchange?
+
+  rate_limit to: 600, within: 1.minute, by: -> { Oauth::MCP_SERVER_CLIENT_ID }, name: "mcp_server",
+    if: :mcp_server_authenticated?, with: -> { render_rate_limit_exceeded }
 
   def create
     case params[:grant_type]
@@ -9,12 +13,26 @@ class Oauth::TokensController < Oauth::BaseController
       redeem_device_code
     when "refresh_token"
       rotate_refresh_token
+    when Oauth::TOKEN_EXCHANGE_GRANT_TYPE
+      exchange_token
     else
       raise Oauth::Error.unsupported_grant_type
     end
   end
 
   private
+    def token_exchange?
+      params[:grant_type] == Oauth::TOKEN_EXCHANGE_GRANT_TYPE
+    end
+
+    def require_mcp_server
+      if request.query_parameters.key?("client_secret")
+        raise Oauth::Error.invalid_request("Send client_secret in the request body, not the URL")
+      elsif !mcp_server_authenticated?
+        raise Oauth::Error.invalid_client
+      end
+    end
+
     # An app the account no longer allows can't finish connecting or renew
     # its tokens. The CLI is always allowed.
     def require_allowed_client
@@ -58,6 +76,22 @@ class Oauth::TokensController < Oauth::BaseController
       successor = refresh_token.rotate!
 
       render json: token_response(successor.issue_access_token!, successor)
+    end
+
+    def exchange_token
+      if params[:subject_token_type] != Oauth::ACCESS_TOKEN_TYPE
+        raise Oauth::Error.invalid_request("subject_token_type must be #{Oauth::ACCESS_TOKEN_TYPE}")
+      end
+
+      access_token = Oauth::AccessToken.exchange_for_mcp_server!(params[:subject_token])
+
+      render json: {
+        access_token: access_token.raw_token,
+        issued_token_type: Oauth::ACCESS_TOKEN_TYPE,
+        token_type: "Bearer",
+        expires_in: access_token.expires_in,
+        scope: access_token.scope
+      }
     end
 
     # RFC 8707: a token request may name the resource again, and it must be

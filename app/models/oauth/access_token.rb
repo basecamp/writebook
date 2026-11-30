@@ -2,6 +2,8 @@ class Oauth::AccessToken < ApplicationRecord
   include Oauth::Scoped
 
   EXPIRES_IN = 1.hour
+  EXCHANGED_EXPIRES_IN = 5.minutes
+  MINIMUM_EXCHANGEABLE_LIFETIME = 10.seconds
   ACTIVITY_REFRESH_RATE = 1.hour
 
   belongs_to :user
@@ -37,6 +39,25 @@ class Oauth::AccessToken < ApplicationRecord
         token if token.active? && token.user.active?
       end
     end
+
+    # RFC 8693: the MCP server trades a token bound to it for a short-lived
+    # one it can use with Writebook's API, never with admin. The new token
+    # shares the subject's refresh token, so revoking that family, disconnecting
+    # the app or deactivating the user revokes it too.
+    def exchange_for_mcp_server!(raw_subject_token)
+      subject = find_active_by_raw_token(raw_subject_token)
+
+      if subject.nil? || subject.audience.blank? || subject.audience != Oauth::McpServer.url
+        raise Oauth::Error.invalid_grant("The subject token isn't a live token for the MCP server")
+      elsif subject.expires_at < MINIMUM_EXCHANGEABLE_LIFETIME.from_now
+        raise Oauth::Error.invalid_grant("The subject token expires too soon")
+      elsif subject.client && !Current.account.allows_outside_app?(subject.client)
+        raise Oauth::Error.invalid_grant("This Writebook doesn't allow this app")
+      else
+        generate! user: subject.user, scope: subject.scope_without_admin, refresh_token: subject.refresh_token,
+          expires_at: [ EXCHANGED_EXPIRES_IN.from_now, subject.expires_at ].min
+      end
+    end
   end
 
   def client
@@ -45,6 +66,10 @@ class Oauth::AccessToken < ApplicationRecord
 
   def issued_to?(client)
     self.client == client
+  end
+
+  def expires_in
+    (expires_at - Time.current).to_i
   end
 
   def active?

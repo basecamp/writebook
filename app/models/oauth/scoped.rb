@@ -50,4 +50,12 @@ module Oauth::Scoped
   def admin?
     scope == ADMIN
   end
+
+  def scope_without_admin
+    if admin?
+      FULL
+    else
+      scope
+    end
+  end
 end
