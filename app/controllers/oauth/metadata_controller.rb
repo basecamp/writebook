@@ -15,7 +15,7 @@ class Oauth::MetadataController < Oauth::BaseController
       code_challenge_methods_supported: %w[ S256 ],
       token_endpoint_auth_methods_supported: %w[ none ],
       revocation_endpoint_auth_methods_supported: %w[ none ],
-      scopes_supported: %w[ read write ],
+      scopes_supported: %w[ read write admin ],
       client_id_metadata_document_supported: !Current.account.outside_apps_off?
     }.compact
   end

@@ -104,7 +104,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, response_type: "token"))
     assert_equal "unsupported_response_type", redirect_params["error"]
 
-    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, scope: "admin"))
+    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, scope: "superuser"))
     assert_equal "invalid_scope", redirect_params["error"]
   end
 
@@ -241,7 +241,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     get new_oauth_authorization_url(authorization_params(response_type: nil))
     assert_response :bad_request
 
-    get new_oauth_authorization_url(authorization_params(scope: "admin"))
+    get new_oauth_authorization_url(authorization_params(scope: "superuser"))
     assert_response :bad_request
   end
 

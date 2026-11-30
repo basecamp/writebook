@@ -20,7 +20,7 @@ class Accounts::JoinCodesControllerTest < ActionDispatch::IntegrationTest
 
   test "create new join code as JSON" do
     assert_changes -> { accounts(:signal).reload.join_code } do
-      post account_join_code_url(format: :json), headers: bearer_headers
+      post account_join_code_url(format: :json), headers: bearer_headers(DAVIDS_ADMIN_ACCESS_TOKEN)
     end
 
     assert_response :success

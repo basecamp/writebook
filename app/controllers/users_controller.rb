@@ -2,7 +2,7 @@ class UsersController < ApplicationController
   require_unauthenticated_access only: %i[ new create ]
 
   before_action :verify_join_code, only: %i[ new create ]
-  before_action :ensure_can_administer, :refuse_outside_app_token, only: %i[ update destroy ]
+  before_action :ensure_can_administer, :require_admin_access, only: %i[ update destroy ]
   before_action :set_user, only: %i[ update destroy ]
   before_action :ensure_not_current_user, only: %i[ update destroy ]
 

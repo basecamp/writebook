@@ -27,7 +27,7 @@
   </nav>
 <% end %>
 
-<% unless outside_app_token? %>
+<% if admin_access? %>
   <div class="panel borderless center pad fill-shade flex flex-column margin-block">
     <%= render "invite" %>
   </div>

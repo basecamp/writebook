@@ -65,10 +65,11 @@ class Oauth::DeviceGrant < ApplicationRecord
 
   # Atomic UPDATE WHERE, so a raced approval or denial can't overwrite the
   # transition that got there first.
-  def approve!(user)
+  def approve!(user, admin_confirmed: false)
     raw_approval_code = self.class.generate_code
 
     approved = self.class.where(id: id, status: "pending").update_all(status: "approved", user_id: user.id,
+      scope: self.class.grantable_scope(scope, user: user, admin_confirmed: admin_confirmed),
       approval_code_digest: Oauth::TokenDigester.digest(raw_approval_code), updated_at: Time.current) == 1
 
     self.raw_approval_code = raw_approval_code if approved

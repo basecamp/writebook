@@ -1,4 +1,4 @@
-json.join_url join_url(Current.account.join_code) unless outside_app_token?
+json.join_url join_url(Current.account.join_code) if admin_access?
 json.can_administer Current.user.can_administer?
 
 json.users @users do |user|

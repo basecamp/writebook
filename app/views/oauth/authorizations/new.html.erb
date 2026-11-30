@@ -24,10 +24,17 @@
       <span>Read only: it can read the books <strong><%= Current.user.name %></strong> can read, but not change them</span>
     </label>
 
-    <% if @scope == Oauth::Scoped::FULL %>
+    <% if @scope != Oauth::Scoped::READ %>
       <label class="confirmation">
         <%= form.radio_button :access, Oauth::Scoped::FULL %>
-        <span>Read and change books: it gets full access to Writebook as <strong><%= Current.user.name %></strong></span>
+        <span>Read and change books: it can read and change the books <strong><%= Current.user.name %></strong> can</span>
+      </label>
+    <% end %>
+
+    <% if @scope == Oauth::Scoped::ADMIN && Current.user.can_administer? %>
+      <label class="confirmation">
+        <%= form.check_box :admin, checked: false %>
+        <span>Manage people and settings: invite and remove people, change their roles and change account settings. Only with read and change books.</span>
       </label>
     <% end %>
   <% end %>

@@ -89,7 +89,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index as JSON for an administrator" do
-    get users_url(format: :json), headers: bearer_headers
+    get users_url(format: :json), headers: bearer_headers(DAVIDS_ADMIN_ACCESS_TOKEN)
 
     assert_response :success
     assert_equal join_url(@join_code), response.parsed_body["join_url"]
@@ -101,17 +101,17 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       response.parsed_body["users"].find { it["id"] == users(:kevin).id })
   end
 
-  test "index as JSON for a member shows the join link like the page does, but can't administer" do
+  test "index as JSON for a member leaves out the join link, which takes the admin scope, and can't administer" do
     get users_url(format: :json), headers: bearer_headers(JZS_ACCESS_TOKEN)
 
     assert_response :success
-    assert_equal join_url(@join_code), response.parsed_body["join_url"]
+    assert_not response.parsed_body.key?("join_url")
     assert_not response.parsed_body["can_administer"]
     assert_equal [ users(:jz).id ], response.parsed_body["users"].select { it["current"] }.map { it["id"] }
   end
 
   test "update as JSON" do
-    patch user_url(users(:kevin), format: :json), headers: bearer_headers, params: { user: { role: "administrator" } }
+    patch user_url(users(:kevin), format: :json), headers: bearer_headers(DAVIDS_ADMIN_ACCESS_TOKEN), params: { user: { role: "administrator" } }
 
     assert_response :success
     assert_equal({ "id" => users(:kevin).id, "name" => "Kevin", "role" => "administrator" }, response.parsed_body)
@@ -130,7 +130,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     put user_url(users(:david)), params: { user: { role: "member" } }
     assert_response :forbidden
 
-    patch user_url(users(:david), format: :json), headers: bearer_headers, params: { user: { role: "member" } }
+    patch user_url(users(:david), format: :json), headers: bearer_headers(DAVIDS_ADMIN_ACCESS_TOKEN), params: { user: { role: "member" } }
     assert_response :forbidden
 
     assert users(:david).reload.administrator?
@@ -138,7 +138,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
   test "destroy as JSON" do
     assert_difference -> { User.active.count }, -1 do
-      delete user_url(users(:kevin), format: :json), headers: bearer_headers
+      delete user_url(users(:kevin), format: :json), headers: bearer_headers(DAVIDS_ADMIN_ACCESS_TOKEN)
     end
 
     assert_response :no_content
@@ -160,7 +160,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       delete user_url(users(:david))
       assert_response :forbidden
 
-      delete user_url(users(:david), format: :json), headers: bearer_headers
+      delete user_url(users(:david), format: :json), headers: bearer_headers(DAVIDS_ADMIN_ACCESS_TOKEN)
       assert_response :forbidden
     end
   end

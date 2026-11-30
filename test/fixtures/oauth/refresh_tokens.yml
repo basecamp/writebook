@@ -23,3 +23,10 @@ davids_claude:
   token_digest: <%= Oauth::TokenDigester.digest("wb_rt_#{"c" * 64}") %>
   family_id: davids-claude-family
   expires_at: <%= 30.days.from_now %>
+
+davids_admin:
+  user: david
+  scope: read write admin
+  token_digest: <%= Oauth::TokenDigester.digest("wb_rt_#{"a" * 64}") %>
+  family_id: davids-admin-cli-family
+  expires_at: <%= 30.days.from_now %>

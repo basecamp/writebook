@@ -16,7 +16,7 @@ class Oauth::MetadataControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "authorization_code", "urn:ietf:params:oauth:grant-type:device_code", "refresh_token" ], metadata["grant_types_supported"]
     assert_equal [ "S256" ], metadata["code_challenge_methods_supported"]
     assert_equal [ "none" ], metadata["token_endpoint_auth_methods_supported"]
-    assert_equal [ "read", "write" ], metadata["scopes_supported"]
+    assert_equal [ "read", "write", "admin" ], metadata["scopes_supported"]
     assert metadata["client_id_metadata_document_supported"]
   end
 

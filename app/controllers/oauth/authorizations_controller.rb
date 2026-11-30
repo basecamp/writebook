@@ -3,6 +3,8 @@
 # approves (create) or denies (destroy), and is sent back to the app's
 # redirect URI either way. Third-party apps are never approved without asking,
 # and get read-only access unless the user picks more and the app asked for it.
+# Managing people and settings also needs the user to tick it, and to be an
+# administrator.
 class Oauth::AuthorizationsController < ApplicationController
   rate_limit to: 30, within: 1.minute, with: -> { render :rate_limited, status: :too_many_requests }
 
@@ -87,8 +89,8 @@ class Oauth::AuthorizationsController < ApplicationController
     end
 
     def granted_scope
-      if @scope == Oauth::Scoped::FULL && params[:access] == Oauth::Scoped::FULL
-        Oauth::Scoped::FULL
+      if @scope != Oauth::Scoped::READ && params[:access] == Oauth::Scoped::FULL
+        Oauth::AuthorizationCode.grantable_scope(@scope, user: Current.user, admin_confirmed: params[:admin] == "1")
       else
         Oauth::Scoped::READ
       end

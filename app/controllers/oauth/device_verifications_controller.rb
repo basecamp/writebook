@@ -40,7 +40,7 @@ class Oauth::DeviceVerificationsController < ApplicationController
     elsif params[:initiation_confirmed] != "1"
       @error = "To connect, confirm that you requested this code."
       render :confirm
-    elsif @grant.approve!(Current.user)
+    elsif @grant.approve!(Current.user, admin_confirmed: params[:admin] == "1")
       render :approved
     else
       reject_code

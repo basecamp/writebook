@@ -5,7 +5,7 @@ module Authentication
   included do
     before_action :refuse_read_only_token_access
     before_action :require_authentication
-    helper_method :authenticated_by, :outside_app_token?, :read_only_token?, :signed_in?
+    helper_method :authenticated_by, :admin_access?, :read_only_token?, :signed_in?
 
     protect_from_forgery with: :exception, unless: -> { authenticated_by.oauth_token? }
   end
@@ -118,15 +118,15 @@ module Authentication
       head :forbidden unless authenticated_by.session?
     end
 
-    # An outside app's token can't reach invites, people or account settings,
-    # where it could create access that outlives disconnecting the app. The
-    # CLI's tokens can.
-    def refuse_outside_app_token
-      head :forbidden if outside_app_token?
+    # Managing people and account settings with a bearer token takes the
+    # admin scope, as access made there can outlive the token. A browser
+    # session is unaffected.
+    def require_admin_access
+      request_full_access unless admin_access?
     end
 
-    def outside_app_token?
-      authenticated_by.oauth_token? && find_access_token_by_header.client.present?
+    def admin_access?
+      authenticated_by.session? || (authenticated_by.oauth_token? && find_access_token_by_header.admin?)
     end
 
     def redirect_signed_in_user_to_root

@@ -22,6 +22,13 @@
   <%= form_with url: oauth_device_verification_url, method: :patch, id: "connect_device", data: { turbo: false } do |form| %>
     <%= form.hidden_field :user_code, value: @grant.user_code %>
 
+    <% if @grant.admin? && Current.user.can_administer? %>
+      <label class="confirmation">
+        <%= form.check_box :admin, checked: true %>
+        Manage people and settings
+      </label>
+    <% end %>
+
     <label class="confirmation">
       <%= form.check_box :initiation_confirmed %>
       I requested this code myself
