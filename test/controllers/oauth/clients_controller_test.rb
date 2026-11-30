@@ -61,20 +61,33 @@ class Oauth::ClientsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "confidential clients and other grant types are refused" do
-    [
-      { token_endpoint_auth_method: "client_secret_basic" },
-      { grant_types: [ "client_credentials" ] },
-      { response_types: [ "token" ] },
-      { client_name: "x" * 41 }
-    ].each do |metadata|
-      assert_no_difference -> { Oauth::Client.count } do
-        register client_name: "Claude", redirect_uris: [ "https://claude.ai/api/mcp/auth_callback" ], **metadata
-      end
+  test "what Writebook doesn't support is substituted, and the response says what was registered" do
+    [ "client_secret_basic", "client_secret_post" ].each do |token_endpoint_auth_method|
+      register client_name: "A connector with a name well over forty characters", token_endpoint_auth_method: token_endpoint_auth_method,
+        grant_types: [ "authorization_code", "refresh_token", "client_credentials", "urn:ietf:params:oauth:grant-type:jwt-bearer" ],
+        redirect_uris: [ "https://claude.ai/api/mcp/auth_callback" ]
+      assert_response :created
 
-      assert_response :bad_request
-      assert_equal "invalid_client_metadata", response.parsed_body["error"], metadata.inspect
+      registration = response.parsed_body
+      assert_equal "none", registration["token_endpoint_auth_method"]
+      assert_equal [ "authorization_code", "refresh_token" ], registration["grant_types"]
+      assert_equal "A connector with a name well over forty", registration["client_name"]
+      assert_not registration.key?("client_secret")
+      assert_equal registration["client_name"], Oauth::Client.find_by_client_id(registration["client_id"]).name
     end
+
+    register client_name: "Refresh only", grant_types: [ "refresh_token" ], redirect_uris: [ "https://claude.ai/api/mcp/auth_callback" ]
+    assert_response :created
+    assert_equal [ "authorization_code", "refresh_token" ], response.parsed_body["grant_types"]
+  end
+
+  test "other response types are refused" do
+    assert_no_difference -> { Oauth::Client.count } do
+      register client_name: "Claude", redirect_uris: [ "https://claude.ai/api/mcp/auth_callback" ], response_types: [ "token" ]
+    end
+
+    assert_response :bad_request
+    assert_equal "invalid_client_metadata", response.parsed_body["error"]
   end
 
   test "recognized fields of the wrong type are refused, not dropped" do

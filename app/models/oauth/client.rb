@@ -2,7 +2,11 @@
 # registered itself through RFC 7591 Dynamic Client Registration. Anyone can
 # register, so a client earns nothing until a user approves it on the consent
 # page. Every registered client is public: it holds no secret and proves
-# itself with PKCE when it redeems an authorization code. A client may register
+# itself with PKCE when it redeems an authorization code. As RFC 7591 §2
+# allows, registration substitutes what Writebook supports for what it
+# doesn't: any token_endpoint_auth_method becomes none, grants Writebook
+# doesn't issue are dropped, and a long name is cut short. The response says
+# what was registered. A client may register
 # without a name, and is then named after the host it redirects to.
 #
 # An app can also identify itself by the URL of a metadata document instead of
@@ -14,6 +18,7 @@ class Oauth::Client < ApplicationRecord
   include MetadataDocument
 
   GRANT_TYPES = %w[ authorization_code refresh_token ].freeze
+  NAME_MAXIMUM_LENGTH = 40
   REGISTRATION_FIELDS = %w[ client_name token_endpoint_auth_method grant_types response_types redirect_uris ].freeze
   LOOPBACK_HOSTS = %w[ 127.0.0.1 ::1 localhost ].freeze
 
@@ -31,8 +36,9 @@ class Oauth::Client < ApplicationRecord
   has_many :refresh_tokens, class_name: "Oauth::RefreshToken"
 
   validates :uid, presence: true
+
   # Short, as the consent page shows it and an app picks it itself.
-  validates :name, length: { maximum: 40 }
+  normalizes :name, with: -> { it.first(NAME_MAXIMUM_LENGTH).strip.presence }
   validate :redirect_uris_are_safe
 
   before_validation -> { self.uid ||= SecureRandom.base58(32) }, on: :create
@@ -52,10 +58,6 @@ class Oauth::Client < ApplicationRecord
     def register(metadata)
       if field = malformed_registration_field(metadata)
         raise Oauth::Error.invalid_client_metadata("#{field} has the wrong type")
-      elsif metadata[:token_endpoint_auth_method].present? && metadata[:token_endpoint_auth_method] != "none"
-        raise Oauth::Error.invalid_client_metadata("Only public clients can register, with token_endpoint_auth_method none")
-      elsif (Array(metadata[:grant_types]) - GRANT_TYPES).any?
-        raise Oauth::Error.invalid_client_metadata("Only the authorization_code and refresh_token grant types are supported")
       elsif (Array(metadata[:response_types]) - %w[ code ]).any?
         raise Oauth::Error.invalid_client_metadata("Only the code response type is supported")
       else
