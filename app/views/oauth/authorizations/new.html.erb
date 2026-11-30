@@ -4,22 +4,30 @@
   <h1 class="margin-block-end">Connect <%= @client.display_name %>?</h1>
 
   <p>
-    <% if @scope == Oauth::Scoped::READ %>
-      It will be able to <strong>read, but not change,</strong> the books
-      <strong><%= Current.user.name %></strong> can read.
-    <% else %>
-      It will get <strong>full access</strong> to Writebook as
-      <strong><%= Current.user.name %></strong>, so it can read and change books.
-    <% end %>
-  </p>
-
-  <p>
     Connecting sends you to <strong id="redirect_host"><%= URI.parse(@redirect_uri).host %></strong>.
     <% if @client.name %>The app picked its own name, so only<% else %>Only<% end %> connect it if you started this from an app you trust.
   </p>
 
+  <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
+    <% authorization_request_params.each do |name, value| %>
+      <%= form.hidden_field name, value: value, id: nil %>
+    <% end %>
+
+    <label class="confirmation">
+      <%= form.radio_button :access, Oauth::Scoped::READ, checked: true %>
+      <span>Read only: it can read the books <strong><%= Current.user.name %></strong> can read, but not change them</span>
+    </label>
+
+    <% if @scope == Oauth::Scoped::FULL %>
+      <label class="confirmation">
+        <%= form.radio_button :access, Oauth::Scoped::FULL %>
+        <span>Read and change books: it gets full access to Writebook as <strong><%= Current.user.name %></strong></span>
+      </label>
+    <% end %>
+  <% end %>
+
   <div class="flex gap justify-center margin-block">
     <%= button_to "Deny", oauth_authorization_url, method: :delete, params: authorization_request_params, class: "btn", form: { data: { turbo: false } } %>
-    <%= button_to "Connect", oauth_authorization_url, params: authorization_request_params, class: "btn btn--reversed", form: { data: { turbo: false } } %>
+    <button type="submit" form="connect_app" class="btn btn--reversed">Connect</button>
   </div>
 </div>

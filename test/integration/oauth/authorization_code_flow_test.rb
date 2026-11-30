@@ -14,9 +14,10 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Connect Claude?"
     assert_select "#redirect_host", text: "claude.ai"
-    assert_select "p", text: /will get full access to Writebook as David/
+    assert_select "input[name=access][value='read'][checked]"
+    assert_select "input[name=access][value='read write']:not([checked])"
 
-    post oauth_authorization_url, params: authorization_params
+    post oauth_authorization_url, params: authorization_params(access: "read write")
     code = code_from_redirect
     assert_match(/\Awb_ac_/, code)
     assert_equal "xyz", redirect_params["state"]
@@ -191,12 +192,25 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert code_from_redirect
   end
 
-  test "an app asking to read only gets a read-only token" do
+  test "an app gets read-only access unless the user picks more" do
+    sign_in :david
+
+    post oauth_authorization_url, params: authorization_params
+    exchange code_from_redirect
+    assert_equal "read", response.parsed_body["scope"]
+
+    post oauth_authorization_url, params: authorization_params(access: "admin")
+    exchange code_from_redirect
+    assert_equal "read", response.parsed_body["scope"]
+  end
+
+  test "an app asking to read only is only offered read-only, and gets no more" do
     sign_in :david
     get new_oauth_authorization_url(authorization_params(scope: "read"))
-    assert_select "p", text: /will be able to read, but not change/
+    assert_select "input[name=access]", count: 1
+    assert_select "input[name=access][value='read']"
 
-    post oauth_authorization_url, params: authorization_params(scope: "read")
+    post oauth_authorization_url, params: authorization_params(scope: "read", access: "read write")
     exchange code_from_redirect
     assert_response :success
 

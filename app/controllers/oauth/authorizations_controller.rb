@@ -1,7 +1,8 @@
 # RFC 6749 §4.1 authorization endpoint for registered clients, with PKCE S256
 # required. A signed-in user sees which app is asking and for what, then
 # approves (create) or denies (destroy), and is sent back to the app's
-# redirect URI either way. Third-party apps are never approved without asking.
+# redirect URI either way. Third-party apps are never approved without asking,
+# and get read-only access unless the user picks more and the app asked for it.
 class Oauth::AuthorizationsController < ApplicationController
   # The client is checked before sign-in, so a request naming an unknown client
   # or an unregistered redirect URI shows an error page and never redirects
@@ -17,7 +18,7 @@ class Oauth::AuthorizationsController < ApplicationController
 
   def create
     code = Oauth::AuthorizationCode.generate!(client: @client, user: Current.user,
-      redirect_uri: @redirect_uri, code_challenge: params[:code_challenge], scope: @scope)
+      redirect_uri: @redirect_uri, code_challenge: params[:code_challenge], scope: granted_scope)
 
     redirect_to_client code: code.raw_code
   end
@@ -46,6 +47,14 @@ class Oauth::AuthorizationsController < ApplicationController
       end
     rescue Oauth::Error => error
       redirect_to_client error: error.code
+    end
+
+    def granted_scope
+      if @scope == Oauth::Scoped::FULL && params[:access] == Oauth::Scoped::FULL
+        Oauth::Scoped::FULL
+      else
+        Oauth::Scoped::READ
+      end
     end
 
     def authorization_request_params
