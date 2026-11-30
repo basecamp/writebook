@@ -9,6 +9,15 @@ class Oauth::ClientTest < ActiveSupport::TestCase
     end
   end
 
+  test "creating an authorization code schedules pruning" do
+    client = oauth_clients(:claude)
+
+    assert_enqueued_with job: Oauth::PruneClientsJob do
+      Oauth::AuthorizationCode.generate!(client: client, user: users(:david), redirect_uri: client.redirect_uris.first,
+        code_challenge: Oauth::Pkce.challenge_for("v" * 43), scope: Oauth::Scoped::READ)
+    end
+  end
+
   test "pruning deletes clients older than 30 days that never got a token, with their codes" do
     unused, unnamed = oauth_clients(:cursor), oauth_clients(:unnamed)
     Oauth::AuthorizationCode.generate!(client: unused, user: users(:david), redirect_uri: unused.redirect_uris.first,

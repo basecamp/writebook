@@ -23,6 +23,9 @@ class Oauth::AuthorizationCode < ApplicationRecord
 
   scope :stale, -> { where(expires_at: ...RETENTION.ago) }
 
+  # Every sign-in, so pruning runs even where nobody registers.
+  after_create_commit -> { Oauth::Client.prune_unused_later }
+
   attr_accessor :raw_code
 
   class << self
