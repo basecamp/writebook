@@ -43,9 +43,12 @@ class Oauth::AuthorizationsController < ApplicationController
       end
     end
 
+    # A document client whose cached copy is stale is left to set_client,
+    # which fetches it again, so an app that changed its redirect URIs isn't
+    # checked against the old ones.
     def check_known_client
       if client = Oauth::Client.find_by_client_id(params[:client_id])
-        refuse_unusable_client(client)
+        refuse_unusable_client(client) unless client.metadata_document? && !client.metadata_fresh?
       elsif !Oauth::ClientMetadataDocument.url?(params[:client_id])
         render :invalid, status: :bad_request
       end

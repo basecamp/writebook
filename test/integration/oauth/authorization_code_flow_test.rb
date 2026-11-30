@@ -225,6 +225,21 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     Rails.cache = cache_before
   end
 
+  test "a verified app that changed its redirect URI is checked against its new document once the cached copy is stale" do
+    serve_metadata_document VERIFIED_URL, client_name: "Claude Code", redirect_uris: [ "https://claude.ai/old" ]
+    sign_in :david
+    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, redirect_uri: "https://claude.ai/old"))
+    assert_response :success
+
+    serve_metadata_document VERIFIED_URL, client_name: "Claude Code", redirect_uris: [ "https://claude.ai/new" ]
+    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, redirect_uri: "https://claude.ai/new"))
+    assert_response :bad_request
+
+    travel 2.hours
+    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, redirect_uri: "https://claude.ai/new"))
+    assert_response :success
+  end
+
   test "a metadata document is only fetched for a signed-in user" do
     url = "https://claude.ai/oauth/claude-code-client-metadata"
     serve_metadata_document url, client_name: "Claude", redirect_uris: [ REDIRECT_URI ]
