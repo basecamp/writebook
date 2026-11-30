@@ -9,8 +9,7 @@ module Oauth::AuthorizationCode::Redemption
     # first redemption minted are revoked. This runs after the presentation
     # checks, so only the holder of the PKCE verifier can set it off.
     if redeemed?
-      refresh_token&.revoke_family
-      raise Oauth::Error.invalid_grant("Authorization code has already been used")
+      refuse_reuse
     end
 
     if expired?
@@ -21,7 +20,7 @@ module Oauth::AuthorizationCode::Redemption
       raise Oauth::Error.invalid_grant("User has been deactivated")
     end
 
-    mint_tokens
+    mint_tokens || refuse_reuse
   end
 
   private
@@ -39,15 +38,21 @@ module Oauth::AuthorizationCode::Redemption
       end
     end
 
+    def refuse_reuse
+      reload.refresh_token&.revoke_family
+      raise Oauth::Error.invalid_grant("Authorization code has already been used")
+    end
+
+    # Returns nil when a racing redemption claimed the code first. The
+    # transaction has ended by then, so revoking the winner's tokens isn't
+    # rolled back with it.
     def mint_tokens
       transaction do
-        unless claim
-          raise Oauth::Error.invalid_grant("Authorization code has already been used")
+        if claim
+          refresh_token = Oauth::RefreshToken.generate!(user: user, scope: scope, client: client)
+          update_column :refresh_token_id, refresh_token.id
+          [ refresh_token.issue_access_token!, refresh_token ]
         end
-
-        refresh_token = Oauth::RefreshToken.generate!(user: user, scope: scope, client: client)
-        update_column :refresh_token_id, refresh_token.id
-        [ refresh_token.issue_access_token!, refresh_token ]
       end
     end
 
