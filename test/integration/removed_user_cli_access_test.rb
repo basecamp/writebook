@@ -11,6 +11,10 @@ class RemovedUserCliAccessTest < ActionDispatch::IntegrationTest
     get book_manifest_url(books(:handbook), format: :json), headers: bearer_headers(@access_token)
     assert_response :success
 
+    edit_welcome_page "Before removal"
+    assert_response :success
+    assert_equal "Before removal", leaves(:welcome_page).reload.page.body.content.to_s
+
     sign_in :david
     delete user_url(users(:kevin))
     delete session_url
@@ -18,13 +22,18 @@ class RemovedUserCliAccessTest < ActionDispatch::IntegrationTest
     get book_manifest_url(books(:handbook), format: :json), headers: bearer_headers(@access_token)
     assert_response :unauthorized
 
-    patch book_page_url(books(:handbook), leaves(:welcome_page).leafable, format: :json),
-      params: { page: { body: "Rewritten" } }, headers: bearer_headers(@access_token)
+    edit_welcome_page "After removal"
     assert_response :unauthorized
-    assert_not_equal "Rewritten", leaves(:welcome_page).reload.leafable.body.content.to_s
+    assert_equal "Before removal", leaves(:welcome_page).reload.page.body.content.to_s
 
     post oauth_tokens_url, params: { client_id: Oauth::CLIENT_ID, grant_type: "refresh_token", refresh_token: @refresh_token }
     assert_response :bad_request
     assert_equal "invalid_grant", response.parsed_body["error"]
   end
+
+  private
+    def edit_welcome_page(body)
+      patch book_page_url(books(:handbook), leaves(:welcome_page), format: :json),
+        params: { page: { body: body } }, headers: bearer_headers(@access_token)
+    end
 end
