@@ -1,8 +1,17 @@
 /* Language translations */
+.translated-title {
+  margin-block-end: var(--block-space);
+  text-align: center;
+
+  h1 {
+    display: inline;
+  }
+}
+
 .translation--inline {
   display: inline-block;
   font-size: var(--text-medium, 1rem);
-  margin-inline-end: 0.5em;
+  margin-inline-end: 0.25em;
   vertical-align: middle;
 }
 
