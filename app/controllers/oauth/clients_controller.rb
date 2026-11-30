@@ -2,7 +2,7 @@
 # register itself before sending a user to the consent page. Anyone can
 # register; what a client gets is decided by the user who approves it.
 class Oauth::ClientsController < Oauth::BaseController
-  rate_limit to: 60, within: 1.hour, name: "registrations", with: -> { render_rate_limit_exceeded }
+  rate_limit to: 2, within: 1.minute, name: "registrations", with: -> { render_rate_limit_exceeded }
 
   def create
     if Current.account.outside_apps_any?

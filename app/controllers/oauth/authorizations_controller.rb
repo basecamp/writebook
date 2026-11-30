@@ -6,7 +6,8 @@
 # Managing people and settings also needs the user to tick it, and to be an
 # administrator.
 class Oauth::AuthorizationsController < ApplicationController
-  rate_limit to: 30, within: 1.minute, with: -> { render :rate_limited, status: :too_many_requests }
+  # A person reading consent pages doesn't open more than a few a minute.
+  rate_limit to: 10, within: 1.minute, with: -> { render_rate_limited }
 
   # The client is checked before sign-in, so a request naming an unknown client
   # or an unregistered redirect URI shows an error page and never redirects
@@ -15,7 +16,10 @@ class Oauth::AuthorizationsController < ApplicationController
   # tokens are still refused first, as on every page.
   skip_before_action :require_authentication
   before_action :require_allowed_client_id, :check_known_client
-  before_action :require_authentication, :ensure_signed_in_with_a_session, :set_client
+  before_action :require_authentication, :ensure_signed_in_with_a_session
+  rate_limit to: 2, within: 1.minute, by: -> { Current.user.id }, name: "metadata_documents",
+    if: :fetches_metadata_document?, with: -> { render_rate_limited }
+  before_action :set_client
   before_action :validate_authorization_request, except: :destroy
 
   helper_method :authorization_request_params
@@ -52,6 +56,10 @@ class Oauth::AuthorizationsController < ApplicationController
       elsif !Oauth::ClientMetadataDocument.url?(params[:client_id])
         render :invalid, status: :bad_request
       end
+    end
+
+    def fetches_metadata_document?
+      Oauth::ClientMetadataDocument.url?(params[:client_id]) && !Oauth::Client.find_by_client_id(params[:client_id])&.metadata_fresh?
     end
 
     def set_client
@@ -113,5 +121,9 @@ class Oauth::AuthorizationsController < ApplicationController
 
     def state
       params[:state] if params[:state].is_a?(String)
+    end
+
+    def render_rate_limited
+      render :rate_limited, status: :too_many_requests
     end
 end
