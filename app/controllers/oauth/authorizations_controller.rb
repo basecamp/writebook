@@ -65,14 +65,25 @@ class Oauth::AuthorizationsController < ApplicationController
 
     def validate_authorization_request
       if params[:response_type] != "code"
-        redirect_to_client error: "unsupported_response_type"
+        refuse_authorization_request error: "unsupported_response_type"
       elsif params[:code_challenge_method] != "S256" || !Oauth::Pkce.valid_challenge?(params[:code_challenge])
-        redirect_to_client error: "invalid_request", error_description: "PKCE with code_challenge_method S256 is required"
+        refuse_authorization_request error: "invalid_request", error_description: "PKCE with code_challenge_method S256 is required"
       else
         @scope = Oauth::AuthorizationCode.normalize_scope(params[:scope])
       end
     rescue Oauth::Error => error
-      redirect_to_client error: error.code
+      refuse_authorization_request error: error.code
+    end
+
+    # Anyone can register a client with any https redirect URI, so a malformed
+    # request from an unverified app shows an error page instead of sending
+    # the user to that URI without a click.
+    def refuse_authorization_request(response_params)
+      if @client.verified?
+        redirect_to_client response_params
+      else
+        render :invalid, status: :bad_request
+      end
     end
 
     def granted_scope

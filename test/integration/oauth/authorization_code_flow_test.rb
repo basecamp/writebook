@@ -3,6 +3,7 @@ require "test_helper"
 class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
   CODE_VERIFIER = "a-verifier-that-is-at-least-forty-three-characters-long"
   REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback"
+  VERIFIED_URL = "https://claude.ai/oauth/claude-code-client-metadata"
 
   setup do
     @client = oauth_clients(:claude)
@@ -76,24 +77,35 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a request without S256 PKCE is refused at the redirect URI" do
+  test "a request without S256 PKCE from an unverified app shows an error page" do
     sign_in :david
 
-    [
-      authorization_params(code_challenge: nil),
-      authorization_params(code_challenge_method: "plain"),
-      authorization_params(code_challenge_method: nil),
-      authorization_params(code_challenge: "too-short")
-    ].each do |params|
+    malformed_requests.each do |params|
       get new_oauth_authorization_url(params)
-      assert_equal "invalid_request", redirect_params["error"]
-      assert_equal "xyz", redirect_params["state"]
+      assert_response :bad_request
 
       assert_no_difference -> { Oauth::AuthorizationCode.count } do
         post oauth_authorization_url, params: params
       end
-      assert_equal "invalid_request", redirect_params["error"]
+      assert_response :bad_request
     end
+  end
+
+  test "a malformed request from a verified app is refused at its redirect URI" do
+    serve_metadata_document VERIFIED_URL, client_name: "Claude Code", redirect_uris: [ REDIRECT_URI ]
+    sign_in :david
+
+    malformed_requests.each do |params|
+      get new_oauth_authorization_url(params.merge(client_id: VERIFIED_URL))
+      assert_equal "invalid_request", redirect_params["error"]
+      assert_equal "xyz", redirect_params["state"]
+    end
+
+    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, response_type: "token"))
+    assert_equal "unsupported_response_type", redirect_params["error"]
+
+    get new_oauth_authorization_url(authorization_params(client_id: VERIFIED_URL, scope: "admin"))
+    assert_equal "invalid_scope", redirect_params["error"]
   end
 
   test "a loopback redirect URI may use any port, and the code exchange needs that same URI" do
@@ -220,14 +232,17 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Connect an app at example.com?"
   end
 
-  test "an unsupported response type or scope is refused at the redirect URI" do
+  test "an unsupported response type or scope from an unverified app shows an error page" do
     sign_in :david
 
     get new_oauth_authorization_url(authorization_params(response_type: "token"))
-    assert_equal "unsupported_response_type", redirect_params["error"]
+    assert_response :bad_request
+
+    get new_oauth_authorization_url(authorization_params(response_type: nil))
+    assert_response :bad_request
 
     get new_oauth_authorization_url(authorization_params(scope: "admin"))
-    assert_equal "invalid_scope", redirect_params["error"]
+    assert_response :bad_request
   end
 
   test "denying sends access_denied back with the state" do
@@ -386,6 +401,15 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
         code_challenge_method: "S256",
         state: "xyz"
       }.merge(overrides).compact
+    end
+
+    def malformed_requests
+      [
+        authorization_params(code_challenge: nil),
+        authorization_params(code_challenge_method: "plain"),
+        authorization_params(code_challenge_method: nil),
+        authorization_params(code_challenge: "too-short")
+      ]
     end
 
     def approved_code(user = :david)
