@@ -172,7 +172,9 @@ class Oauth::Client < ApplicationRecord
       if redirect_uri.is_a?(String) && redirect_uri.length <= REDIRECT_URI_MAXIMUM_LENGTH
         uri = URI.parse(redirect_uri)
 
-        uri.fragment.nil? && uri.userinfo.nil? &&
+        # An opaque URI (com.example.app:callback) has no query to put the
+        # code in.
+        uri.opaque.nil? && uri.fragment.nil? && uri.userinfo.nil? &&
           ((uri.scheme == "https" && uri.hostname.present?) || loopback?(uri) || private_use_scheme?(uri))
       end
     rescue URI::InvalidURIError
