@@ -24,7 +24,7 @@
 
     <% if @grant.admin? && Current.user.can_administer? %>
       <label class="confirmation">
-        <%= form.check_box :admin, checked: true %>
+        <%= form.check_box :admin, checked: false %>
         Manage people and settings
       </label>
     <% end %>

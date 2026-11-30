@@ -70,12 +70,12 @@ class Oauth::AdminScopeTest < ActionDispatch::IntegrationTest
     assert_raises(Oauth::Error) { Oauth::AccessToken.normalize_scope("read superuser") }
   end
 
-  test "the device flow offers admin to administrators, ticked" do
+  test "the device flow offers admin to administrators, unticked, as anyone can start one and send an admin the link" do
     grant = requested_grant
 
     sign_in :david
     get oauth_device_verification_url(user_code: grant.user_code)
-    assert_select "input[type=checkbox][name=admin][checked]"
+    assert_select "input[type=checkbox][name=admin]:not([checked])"
 
     patch oauth_device_verification_url, params: { user_code: grant.user_code, initiation_confirmed: "1", admin: "1" }
     assert_equal Oauth::Scoped::ADMIN, grant.reload.scope
