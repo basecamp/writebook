@@ -2,7 +2,13 @@
 
 <div class="panel shadow center margin-block-double">
   <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
-  <div class="panel__translation"><%= translation_button(:connect_app) %></div>
+  <div class="panel__translation">
+    <% if @client.verified? %>
+      <%= translation_button(:connect_app_verified) %>
+    <% else %>
+      <%= translation_button(:connect_app_unverified) %>
+    <% end %>
+  </div>
   <h1 class="margin-none-block-start margin-block-end">Connect an app?</h1>
 
   <p id="app_name" class="flex flex-column margin-none">
