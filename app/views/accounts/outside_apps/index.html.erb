@@ -28,13 +28,18 @@
 
       <label class="confirmation">
         <%= form.radio_button :outside_apps, "verified" %>
-        <span>Allow only verified apps: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %></span>
+        <span>Allow only verified apps</span>
       </label>
 
       <label class="confirmation">
         <%= form.radio_button :outside_apps, "off" %>
-        <span>Don't allow outside apps. The Writebook command-line tool still works.</span>
+        <span>Don't allow outside apps</span>
       </label>
+
+      <p class="txt-align-start margin-none">
+        Verified apps today: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %>.
+        Other apps need “Allow any app”. The Writebook command-line tool works with every setting.
+      </p>
 
       <button type="submit" class="btn center">Save</button>
     <% end %>
@@ -43,10 +48,10 @@
       <ul role="list" class="flex flex-column gap">
         <% @clients.each do |client| %>
           <li class="flex align-center gap justify-space-between" id="<%= dom_id(client) %>">
-            <span class="txt-align-start">
-              <%= client.display_name.upcase_first %>
+            <span class="flex flex-column txt-align-start">
+              <span><%= client.display_name.upcase_first %></span>
               <small>
-                <% if client.verified? %>verified,<% else %>not verified,<% end %>
+                <% if client.verified? %>Verified,<% else %>Not verified,<% end %>
                 sends people to <%= client.redirect_destination %>,
                 connected by <%= pluralize(@connected_user_counts.fetch(client.id, 0), "person", plural: "people") %>,
                 <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
