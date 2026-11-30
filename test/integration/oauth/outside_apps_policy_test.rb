@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
-  VERIFIED_URL = "https://claude.ai/oauth/client-metadata"
+  VERIFIED_URL = "https://claude.ai/oauth/claude-code-client-metadata"
   UNVERIFIED_URL = "https://apps.example.com/client.json"
 
   setup do

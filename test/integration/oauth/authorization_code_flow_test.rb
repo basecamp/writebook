@@ -144,7 +144,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "an app identified by a metadata document on a recognized host is shown as verified, and still asks" do
-    url = "https://claude.ai/oauth/client-metadata"
+    url = "https://claude.ai/oauth/claude-code-client-metadata"
     serve_metadata_document url, client_name: "Claude", redirect_uris: [ REDIRECT_URI ]
     @client = Oauth::Client.new(uid: url)
 
@@ -194,7 +194,7 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "a metadata document is only fetched for a signed-in user" do
-    url = "https://claude.ai/oauth/client-metadata"
+    url = "https://claude.ai/oauth/claude-code-client-metadata"
     serve_metadata_document url, client_name: "Claude", redirect_uris: [ REDIRECT_URI ]
 
     get new_oauth_authorization_url(authorization_params(client_id: url))

@@ -28,7 +28,7 @@
 
       <label class="confirmation">
         <%= form.radio_button :outside_apps, "verified" %>
-        <span>Allow only verified apps, from <%= Oauth::Client::MetadataDocument::RECOGNIZED_HOSTS.to_sentence %></span>
+        <span>Allow only verified apps: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %></span>
       </label>
 
       <label class="confirmation">

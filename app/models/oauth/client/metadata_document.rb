@@ -2,9 +2,9 @@
 # (Oauth::ClientMetadataDocument). Its row caches the document until
 # metadata_expires_at, and the consent page fetches it again once that's past.
 #
-# A document on one of RECOGNIZED_HOSTS marks the app as verified: the host is
-# the one fact about the app that Writebook checked itself. Verified apps still
-# ask for consent every time.
+# A client_id listed in RECOGNIZED_CLIENT_IDS marks the app as verified: it
+# matches exactly, so another path, port or spelling on the same host doesn't.
+# Verified apps still ask for consent every time.
 #
 # A document that can't be fetched or doesn't hold up isn't fetched again for
 # FAILURE_TTL, so a failing URL can't be used to make Writebook fetch it on
@@ -12,7 +12,12 @@
 module Oauth::Client::MetadataDocument
   extend ActiveSupport::Concern
 
-  RECOGNIZED_HOSTS = %w[ claude.ai chatgpt.com cursor.com ].freeze
+  # The client_id URLs vendors publish for their apps. Add the hosted Claude
+  # apps' and Cursor's once they publish theirs.
+  RECOGNIZED_CLIENT_IDS = {
+    "Claude Code" => "https://claude.ai/oauth/claude-code-client-metadata",
+    "ChatGPT" => "https://chatgpt.com/oauth/client.json"
+  }.freeze
   CACHE_TTL = 1.hour
   FAILURE_TTL = 5.minutes
 
@@ -32,9 +37,7 @@ module Oauth::Client::MetadataDocument
     end
 
     def recognized_client_id?(client_id)
-      Oauth::ClientMetadataDocument.url?(client_id) && URI.parse(client_id).host.in?(RECOGNIZED_HOSTS)
-    rescue URI::InvalidURIError
-      false
+      RECOGNIZED_CLIENT_IDS.value?(client_id)
     end
   end
 
