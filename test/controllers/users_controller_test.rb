@@ -101,6 +101,15 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       response.parsed_body["users"].find { it["id"] == users(:kevin).id })
   end
 
+  test "index as JSON for an administrator without the admin scope leaves out the join link and can't administer" do
+    get users_url(format: :json), headers: bearer_headers(DAVIDS_ACCESS_TOKEN)
+
+    assert_response :success
+    assert_not response.parsed_body.key?("join_url")
+    assert_not response.parsed_body["can_administer"]
+    assert_equal "administrator", response.parsed_body["users"].find { it["current"] }["role"]
+  end
+
   test "index as JSON for a member leaves out the join link, which takes the admin scope, and can't administer" do
     get users_url(format: :json), headers: bearer_headers(JZS_ACCESS_TOKEN)
 
