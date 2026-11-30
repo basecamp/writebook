@@ -32,6 +32,14 @@ module Oauth::Scoped
       end
     end
 
+    def without_admin(scope)
+      if scope == ADMIN
+        FULL
+      else
+        scope
+      end
+    end
+
     # Admin is only granted to someone who can administer, and only when they
     # agree to it. Anyone else gets the rest of what was asked for.
     def grantable_scope(scope, user:, admin_confirmed:)
@@ -52,10 +60,6 @@ module Oauth::Scoped
   end
 
   def scope_without_admin
-    if admin?
-      FULL
-    else
-      scope
-    end
+    self.class.without_admin(scope)
   end
 end

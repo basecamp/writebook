@@ -73,6 +73,16 @@ class Oauth::ResourceIndicatorsTest < ActionDispatch::IntegrationTest
     assert_nil Oauth::AccessToken.find_by_raw_token(response.parsed_body["access_token"]).audience
   end
 
+  test "a bound grant offers no admin and never gets it" do
+    get new_oauth_authorization_url(authorization_params(scope: "read write admin"))
+    assert_response :success
+    assert_select "input[name=admin]", count: 0
+    assert_select "input[name=access][value='read write']"
+
+    exchange approved_code(scope: "read write admin", access: "read write", admin: "1")
+    assert_equal "read write", response.parsed_body["scope"]
+  end
+
   test "the CLI's device flow is never bound" do
     post oauth_device_authorizations_url, params: { client_id: Oauth::CLIENT_ID }
     device_code = response.parsed_body["device_code"]

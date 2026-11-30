@@ -86,6 +86,10 @@ class Oauth::AuthorizationsController < ApplicationController
         # Outside apps connect through the MCP server when there is one, so
         # their grants are bound to it whether or not they name it.
         @audience = Oauth::McpServer.audience_for(params[:resource]) || Oauth::McpServer.url
+
+        # A token bound to the MCP server can never use admin: exchanging it
+        # drops admin.
+        @scope = Oauth::AuthorizationCode.without_admin(@scope) if @audience
       end
     rescue Oauth::Error => error
       refuse_authorization_request error: error.code
