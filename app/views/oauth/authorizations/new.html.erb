@@ -17,16 +17,13 @@
   <% if @client.verified? %>
     <p id="verified"><%= render "oauth/verified_badge" %></p>
   <% else %>
-    <p>We haven't verified this app.</p>
+    <p>
+      We haven't verified this app.
+      Only connect it if you trust <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
+    </p>
   <% end %>
 
-  <p>
-    Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
-    <% unless @client.verified? %>
-      Only connect it if you started this from an app you trust.
-    <% end %>
-    It will act as <strong><%= Current.user.name %></strong>.
-  </p>
+  <p>It will act as you.</p>
 
   <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
     <% authorization_request_params.each do |name, value| %>
