@@ -13,58 +13,47 @@
     <% end %>
   </p>
 
-  <div class="flex align-center justify-center gap margin-block">
-    <% if @client.verified? %>
-      <%= translation_button(:app_verified) %>
-      <p id="verified" class="margin-none txt-align-start">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
-    <% elsif @client.name %>
-      <%= translation_button(:app_not_verified) %>
-      <p class="margin-none txt-align-start">Not verified: the app picked this name itself.</p>
-    <% else %>
-      <%= translation_button(:app_not_verified_unnamed) %>
-      <p class="margin-none txt-align-start">Not verified.</p>
-    <% end %>
-  </div>
+  <% if @client.verified? %>
+    <p id="verified">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
+  <% elsif @client.name %>
+    <p>Not verified: the app picked this name itself.</p>
+  <% else %>
+    <p>Not verified.</p>
+  <% end %>
 
-  <p>
-    Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
-    <% unless @client.verified? %>
-      Only connect it if you started this from an app you trust.
-    <% end %>
-    It will act as <strong><%= Current.user.name %></strong>.
-  </p>
+  <div class="flex align-center gap margin-block-end">
+    <%= translation_button(:connect_app) %>
+    <p class="txt-align-start margin-none">
+      Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
+      <% unless @client.verified? %>
+        Only connect it if you started this from an app you trust.
+      <% end %>
+      It will act as <strong><%= Current.user.name %></strong>.
+    </p>
+  </div>
 
   <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
     <% authorization_request_params.each do |name, value| %>
       <%= form.hidden_field name, value: value, id: nil %>
     <% end %>
 
-    <div class="flex align-center gap">
-      <%= translation_button(:access_read) %>
-      <label class="confirmation flex-item-grow">
-        <%= form.radio_button :access, Oauth::Scoped::READ, checked: true %>
-        <span>Read books</span>
-      </label>
-    </div>
+    <label class="confirmation">
+      <%= form.radio_button :access, Oauth::Scoped::READ, checked: true %>
+      <span>Read books</span>
+    </label>
 
     <% if @scope != Oauth::Scoped::READ %>
-      <div class="flex align-center gap">
-        <%= translation_button(:access_read_write) %>
-        <label class="confirmation flex-item-grow">
-          <%= form.radio_button :access, Oauth::Scoped::FULL %>
-          <span>Read and change books</span>
-        </label>
-      </div>
+      <label class="confirmation">
+        <%= form.radio_button :access, Oauth::Scoped::FULL %>
+        <span>Read and change books</span>
+      </label>
     <% end %>
 
     <% if @scope == Oauth::Scoped::ADMIN && Current.user.can_administer? %>
-      <div class="flex align-center gap">
-        <%= translation_button(:manage_people_also) %>
-        <label class="confirmation flex-item-grow">
-          <%= form.check_box :admin, checked: false %>
-          <span>Also manage people and settings</span>
-        </label>
-      </div>
+      <label class="confirmation">
+        <%= form.check_box :admin, checked: false %>
+        <span>Also manage people and settings</span>
+      </label>
     <% end %>
   <% end %>
 
