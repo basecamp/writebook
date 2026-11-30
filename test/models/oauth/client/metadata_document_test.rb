@@ -135,7 +135,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
   end
 
   test "a document is refused when its redirect URIs are unsafe" do
-    [ [ "http://example.com/callback" ], [ "claudecode://callback" ], [ "https://claude.ai/cb#fragment" ], [], nil ].each do |redirect_uris|
+    [ [ "http://example.com/callback" ], [ "javascript:alert(1)" ], [ "https://claude.ai/cb#fragment" ], [], nil ].each do |redirect_uris|
       serve_metadata_document URL, redirect_uris: redirect_uris
       assert_refused URL
     end

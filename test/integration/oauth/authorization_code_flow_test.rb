@@ -108,6 +108,26 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_scope", redirect_params["error"]
   end
 
+  test "an app's own scheme shows in full on the consent page, matches exactly, and gets the code" do
+    @client = oauth_clients(:cursor)
+    @client.update!(redirect_uris: [ "cursor://anysphere.cursor-mcp/oauth/callback" ])
+    redirect_uri = "cursor://anysphere.cursor-mcp/oauth/callback"
+
+    sign_in :david
+    get new_oauth_authorization_url(authorization_params(redirect_uri: redirect_uri))
+    assert_response :success
+    assert_select "#redirect_host", text: redirect_uri
+
+    get new_oauth_authorization_url(authorization_params(redirect_uri: "cursor://anysphere.cursor-mcp/other"))
+    assert_response :bad_request
+
+    post oauth_authorization_url, params: authorization_params(redirect_uri: redirect_uri)
+    assert response.location.start_with?("#{redirect_uri}?")
+
+    exchange code_from_redirect, redirect_uri: redirect_uri
+    assert_response :success
+  end
+
   test "a loopback redirect URI may use any port, and the code exchange needs that same URI" do
     @client = oauth_clients(:cursor)
     redirect_uri = "http://127.0.0.1:51234/callback"

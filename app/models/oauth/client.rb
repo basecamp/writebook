@@ -16,6 +16,13 @@ class Oauth::Client < ApplicationRecord
   GRANT_TYPES = %w[ authorization_code refresh_token ].freeze
   REGISTRATION_FIELDS = %w[ client_name token_endpoint_auth_method grant_types response_types redirect_uris ].freeze
   LOOPBACK_HOSTS = %w[ 127.0.0.1 ::1 localhost ].freeze
+
+  # Schemes a browser runs, reads or connects with rather than handing to an
+  # app, so they can't be an app's private-use scheme (RFC 8252 §7.1).
+  DENIED_SCHEMES = %w[
+    about blob chrome chrome-extension data file filesystem ftp http intent jar javascript
+    mailto moz-extension resource sms tel view-source vbscript ws wss
+  ].freeze
   REDIRECT_URIS_MAXIMUM = 10
   REDIRECT_URI_MAXIMUM_LENGTH = 2000
   UNUSED_CLIENT_LIFETIME = 30.days
@@ -106,8 +113,24 @@ class Oauth::Client < ApplicationRecord
     }.compact
   end
 
+  # Where a redirect URI sends the user: its host, or the whole URI for an
+  # app's own scheme, as there's no host to show.
+  def self.redirect_destination(redirect_uri)
+    uri = URI.parse(redirect_uri)
+
+    if uri.scheme.in?(%w[ http https ])
+      uri.host
+    else
+      redirect_uri
+    end
+  end
+
   def display_name
-    name || "an app at #{URI.parse(redirect_uris.first).host}"
+    name || "an app at #{redirect_destination}"
+  end
+
+  def redirect_destination
+    self.class.redirect_destination(redirect_uris.first)
   end
 
   def redirect_uri_registered?(redirect_uri)
@@ -145,7 +168,8 @@ class Oauth::Client < ApplicationRecord
       if redirect_uri.is_a?(String) && redirect_uri.length <= REDIRECT_URI_MAXIMUM_LENGTH
         uri = URI.parse(redirect_uri)
 
-        uri.hostname.present? && uri.fragment.nil? && uri.userinfo.nil? && (uri.scheme == "https" || loopback?(uri))
+        uri.fragment.nil? && uri.userinfo.nil? &&
+          ((uri.scheme == "https" && uri.hostname.present?) || loopback?(uri) || private_use_scheme?(uri))
       end
     rescue URI::InvalidURIError
       false
@@ -161,6 +185,12 @@ class Oauth::Client < ApplicationRecord
       end
     rescue URI::InvalidURIError
       false
+    end
+
+    # RFC 8252 §7.1: a native app, such as Cursor, may register a scheme of its
+    # own, which the operating system hands to that app.
+    def private_use_scheme?(uri)
+      uri.scheme.present? && !uri.scheme.downcase.in?(DENIED_SCHEMES + %w[ https ])
     end
 
     def loopback?(uri)

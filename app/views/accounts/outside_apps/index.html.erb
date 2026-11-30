@@ -47,7 +47,7 @@
               <%= client.display_name.upcase_first %>
               <small>
                 <% if client.verified? %>verified,<% else %>not verified,<% end %>
-                sends people to <%= URI.parse(client.redirect_uris.first).host %>,
+                sends people to <%= client.redirect_destination %>,
                 connected by <%= pluralize(@connected_user_counts.fetch(client.id, 0), "person", plural: "people") %>,
                 <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
               </small>

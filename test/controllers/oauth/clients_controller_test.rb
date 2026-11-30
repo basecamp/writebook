@@ -31,10 +31,20 @@ class Oauth::ClientsControllerTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "Cursor's registration, with its own scheme, a web callback and a loopback one, is accepted" do
+    redirect_uris = [ "cursor://anysphere.cursor-mcp/oauth/callback", "https://cursor.com/oauth/callback", "http://localhost:8787/callback" ]
+    register client_name: "Cursor", redirect_uris: redirect_uris
+    assert_response :created
+
+    assert_equal redirect_uris, Oauth::Client.find_by_client_id(response.parsed_body["client_id"]).redirect_uris
+  end
+
   test "unsafe redirect URIs are refused" do
     [
       [ "http://example.com/callback" ],
-      [ "cursor://anysphere.cursor-retrieval/oauth/callback" ],
+      [ "data:text/html,<script>alert(1)</script>" ],
+      [ "file:///etc/passwd" ],
+      [ "cursor://anysphere.cursor-mcp/oauth/callback#fragment" ],
       [ "https://example.com/callback#fragment" ],
       [ "https://user:pass@example.com/callback" ],
       [ "javascript:alert(1)" ],

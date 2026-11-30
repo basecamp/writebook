@@ -8,7 +8,7 @@
   <% end %>
 
   <p>
-    Connecting sends you to <strong id="redirect_host"><%= URI.parse(@redirect_uri).host %></strong>.
+    Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
     <% unless @client.verified? %>
       <% if @client.name %>The app picked its own name, so only<% else %>Only<% end %> connect it if you started this from an app you trust.
     <% end %>
