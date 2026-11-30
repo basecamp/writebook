@@ -8,13 +8,13 @@ class Accounts::OutsideAppsControllerTest < ActionDispatch::IntegrationTest
     get account_outside_apps_url
     assert_response :success
 
-    assert_select "##{dom_id(oauth_clients(:claude))}", text: /Claude\s+Not verified,\s+sends people to claude.ai,\s+connected by 1 person,\s+last used 2 days ago/
+    assert_select "##{dom_id(oauth_clients(:claude))}", text: /Claude\s+Sends people to claude.ai,\s+connected by 1 person,\s+last used 2 days ago/
     assert_select "##{dom_id(oauth_clients(:cursor))}", count: 0
     assert_select "##{dom_id(oauth_clients(:unnamed))}", count: 0
 
     Oauth::RefreshToken.generate!(user: users(:jason), scope: Oauth::Scoped::READ, client: oauth_clients(:unnamed)).revoke_family
     get account_outside_apps_url
-    assert_select "##{dom_id(oauth_clients(:unnamed))}", text: /An app at example.com\s+Not verified,.*connected by 0 people,\s+never used/m
+    assert_select "##{dom_id(oauth_clients(:unnamed))}", text: /An app at example.com\s+Sends people to.*connected by 0 people,\s+never used/m
   end
 
   test "index is for administrators only" do

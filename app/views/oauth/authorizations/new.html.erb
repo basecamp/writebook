@@ -15,11 +15,9 @@
   </p>
 
   <% if @client.verified? %>
-    <p id="verified">Verified: this app's details come from <strong><%= @client.metadata_document_host %></strong>.</p>
-  <% elsif @client.name %>
-    <p>Not verified: the app picked this name itself.</p>
+    <p id="verified"><%= render "oauth/verified_badge" %></p>
   <% else %>
-    <p>Not verified.</p>
+    <p>We haven't verified this app.</p>
   <% end %>
 
   <p>

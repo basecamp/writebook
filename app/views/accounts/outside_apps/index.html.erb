@@ -60,10 +60,12 @@
         <% @clients.each do |client| %>
           <li class="flex align-center gap justify-space-between" id="<%= dom_id(client) %>">
             <span class="flex flex-column txt-align-start">
-              <span><%= client.display_name.upcase_first %></span>
+              <span class="flex align-center gap-half">
+                <%= client.display_name.upcase_first %>
+                <% if client.verified? %><%= render "oauth/verified_badge" %><% end %>
+              </span>
               <small class="txt-subtle">
-                <% if client.verified? %>Verified,<% else %>Not verified,<% end %>
-                sends people to <%= client.redirect_destination %>,
+                Sends people to <%= client.redirect_destination %>,
                 connected by <%= pluralize(@connected_user_counts.fetch(client.id, 0), "person", plural: "people") %>,
                 <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
               </small>

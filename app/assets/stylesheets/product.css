@@ -9,9 +9,18 @@
   --btn-icon-size: 1.8em;
 }
 
-.product__version-badge {
+.badge {
+  align-items: center;
   border: 1px solid var(--color-subtle-dark);
   border-radius: 0.3em;
   color: var(--color-subtle-dark);
+  display: inline-flex;
+  gap: 0.3em;
   padding: 0.1em var(--inline-space-half);
+
+  img {
+    block-size: 0.9em;
+    inline-size: 0.9em;
+    opacity: 0.5;
+  }
 }
