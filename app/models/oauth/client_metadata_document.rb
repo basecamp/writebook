@@ -47,8 +47,12 @@ class Oauth::ClientMetadataDocument
 
     if metadata["client_id"] != url
       raise Invalid, "The document's client_id doesn't match its URL"
-    elsif metadata["token_endpoint_auth_method"].present? && metadata["token_endpoint_auth_method"] != "none"
+    elsif !public_client?(metadata)
       raise Invalid, "Only public clients are supported"
+    elsif metadata.keys.any? { it.start_with?("client_secret") }
+      raise Invalid, "A metadata document can't carry a client secret"
+    elsif !grants_authorization_code?(metadata)
+      raise Invalid, "The document's grant_types must include authorization_code"
     elsif !metadata["client_name"].nil? && !metadata["client_name"].is_a?(String)
       raise Invalid, "client_name must be a string"
     else
@@ -57,6 +61,32 @@ class Oauth::ClientMetadataDocument
   end
 
   private
+    # MCP SEP-3149: token_endpoint_auth_methods_supported lists every method
+    # the client can use and leaves the choice to the server, so a list that
+    # offers none makes a public client whatever token_endpoint_auth_method
+    # prefers. Without a list the singular decides, and saying neither means
+    # none (RFC 7591 §2).
+    def public_client?(metadata)
+      methods, method = metadata.values_at("token_endpoint_auth_methods_supported", "token_endpoint_auth_method")
+
+      if !method.nil? && !method.is_a?(String)
+        false
+      elsif methods.nil?
+        method.nil? || method == "none"
+      elsif methods.is_a?(Array) && methods.any? && methods.all?(String)
+        methods.include?("none") && (method.nil? || methods.include?(method))
+      else
+        false
+      end
+    end
+
+    # Grants Writebook doesn't issue, such as jwt-bearer, are ignored. Saying
+    # nothing means authorization_code (RFC 7591 §2).
+    def grants_authorization_code?(metadata)
+      grant_types = metadata["grant_types"]
+      grant_types.nil? || (grant_types.is_a?(Array) && grant_types.all?(String) && grant_types.include?("authorization_code"))
+    end
+
     # Tries each address in turn, IPv4 first, as many servers can't reach IPv6.
     def download
       # The deadline is also checked while reading; this backstops the steps

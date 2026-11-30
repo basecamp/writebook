@@ -79,6 +79,46 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     end
   end
 
+  test "ChatGPT's document is a verified public client, as it offers none among its auth methods" do
+    url = "https://chatgpt.com/oauth/client.json"
+    serve_metadata_document url, body: <<~JSON
+      {"client_id":"https://chatgpt.com/oauth/client.json","redirect_uris":["https://chatgpt.com/connector_platform_oauth_redirect"],"token_endpoint_auth_method":"private_key_jwt","token_endpoint_auth_methods_supported":["none","private_key_jwt"],"grant_types":["authorization_code","refresh_token","urn:ietf:params:oauth:grant-type:jwt-bearer"],"response_types":["code"],"client_name":"ChatGPT","token_endpoint_auth_signing_alg":"RS256","jwks_uri":"https://chatgpt.com/oauth/jwks.json"}
+    JSON
+
+    client = Oauth::Client.resolve(url)
+    assert client.verified?
+    assert_equal "ChatGPT", client.name
+    assert_equal [ "https://chatgpt.com/connector_platform_oauth_redirect" ], client.redirect_uris
+  end
+
+  test "a document that doesn't offer none, or describes its auth methods or grants wrongly, is refused" do
+    [
+      { token_endpoint_auth_method: "private_key_jwt" },
+      { token_endpoint_auth_methods_supported: [ "private_key_jwt" ] },
+      { token_endpoint_auth_methods_supported: [ "none" ], token_endpoint_auth_method: "private_key_jwt" },
+      { token_endpoint_auth_methods_supported: [] },
+      { token_endpoint_auth_methods_supported: "none" },
+      { token_endpoint_auth_methods_supported: [ "none", 1 ] },
+      { token_endpoint_auth_method: [ "none" ] },
+      { client_secret: "shh" },
+      { client_secret_expires_at: 0 },
+      { grant_types: [ "refresh_token" ] },
+      { grant_types: "authorization_code" }
+    ].each do |metadata|
+      serve_metadata_document URL, redirect_uris: REDIRECT_URIS, **metadata
+      assert_refused URL
+    end
+  end
+
+  test "a document offering only none, or saying nothing about auth methods or grants, is a public client" do
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS, token_endpoint_auth_methods_supported: [ "none" ], token_endpoint_auth_method: "none"
+    assert Oauth::Client.resolve(URL)
+
+    travel 2.hours
+    serve_metadata_document URL, redirect_uris: REDIRECT_URIS
+    assert Oauth::Client.resolve(URL)
+  end
+
   test "a document on a host that isn't recognized is not verified" do
     url = "https://apps.example.com/client.json"
     serve_metadata_document url, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]
