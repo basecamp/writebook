@@ -2,7 +2,10 @@
 
 <div class="panel shadow center margin-block-double">
   <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
-  <h1 class="margin-none-block-start margin-block-end">Connect an app?</h1>
+  <div class="flex align-center gap-half center full-width justify-center margin-block-end">
+    <span class="txt-medium"><%= translation_button(:connect_app) %></span>
+    <h1 class="margin-none">Connect an app?</h1>
+  </div>
 
   <p id="app_name" class="flex flex-column margin-none">
     <% if @client.name %>
@@ -21,16 +24,13 @@
     <p>Not verified.</p>
   <% end %>
 
-  <div class="flex align-center gap margin-block-end">
-    <%= translation_button(:connect_app) %>
-    <p class="txt-align-start margin-none">
-      Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
-      <% unless @client.verified? %>
-        Only connect it if you started this from an app you trust.
-      <% end %>
-      It will act as <strong><%= Current.user.name %></strong>.
-    </p>
-  </div>
+  <p>
+    Connecting sends you to <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
+    <% unless @client.verified? %>
+      Only connect it if you started this from an app you trust.
+    <% end %>
+    It will act as <strong><%= Current.user.name %></strong>.
+  </p>
 
   <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
     <% authorization_request_params.each do |name, value| %>
