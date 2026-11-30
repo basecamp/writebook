@@ -1,0 +1,114 @@
+# A third-party app, such as an MCP connector in claude.ai or ChatGPT, that
+# registered itself through RFC 7591 Dynamic Client Registration. Anyone can
+# register, so a client earns nothing until a user approves it on the consent
+# page. Every registered client is public: it holds no secret and proves
+# itself with PKCE when it redeems an authorization code. A client may register
+# without a name, and is then named after the host it redirects to.
+#
+# The CLI isn't a row. It's the built-in client Oauth::CLIENT_ID, and the
+# tokens it holds have no client.
+class Oauth::Client < ApplicationRecord
+  GRANT_TYPES = %w[ authorization_code refresh_token ].freeze
+  LOOPBACK_HOSTS = %w[ 127.0.0.1 ::1 localhost ].freeze
+  REDIRECT_URIS_MAXIMUM = 10
+  REDIRECT_URI_MAXIMUM_LENGTH = 2000
+
+  has_many :refresh_tokens, class_name: "Oauth::RefreshToken"
+
+  validates :uid, presence: true, uniqueness: true
+  validates :name, length: { maximum: 100 }
+  validate :redirect_uris_are_safe
+
+  before_validation -> { self.uid ||= SecureRandom.base58(32) }, on: :create
+
+  scope :connected_by, ->(user) { where(id: user.oauth_refresh_tokens.active.select(:client_id)) }
+
+  class << self
+    def register(metadata)
+      if metadata[:token_endpoint_auth_method].present? && metadata[:token_endpoint_auth_method] != "none"
+        raise Oauth::Error.invalid_client_metadata("Only public clients can register, with token_endpoint_auth_method none")
+      elsif (Array(metadata[:grant_types]) - GRANT_TYPES).any?
+        raise Oauth::Error.invalid_client_metadata("Only the authorization_code and refresh_token grant types are supported")
+      elsif (Array(metadata[:response_types]) - %w[ code ]).any?
+        raise Oauth::Error.invalid_client_metadata("Only the code response type is supported")
+      else
+        create! name: metadata[:client_name].presence, redirect_uris: metadata[:redirect_uris]
+      end
+    rescue ActiveRecord::RecordInvalid => invalid
+      if invalid.record.errors.include?(:redirect_uris)
+        raise Oauth::Error.invalid_redirect_uri(invalid.record.errors.full_messages.to_sentence)
+      else
+        raise Oauth::Error.invalid_client_metadata(invalid.record.errors.full_messages.to_sentence)
+      end
+    end
+
+    def find_by_client_id(client_id)
+      if client_id.is_a?(String) && client_id.present?
+        find_by uid: client_id
+      end
+    end
+  end
+
+  def registration_response
+    {
+      client_id: uid,
+      client_id_issued_at: created_at.to_i,
+      client_name: name,
+      redirect_uris: redirect_uris,
+      grant_types: GRANT_TYPES,
+      response_types: %w[ code ],
+      token_endpoint_auth_method: "none"
+    }.compact
+  end
+
+  def display_name
+    name || "an app at #{URI.parse(redirect_uris.first).host}"
+  end
+
+  def redirect_uri_registered?(redirect_uri)
+    redirect_uris.include?(redirect_uri) || redirect_uris.any? { same_loopback_uri_but_port?(it, redirect_uri) }
+  end
+
+  def disconnect(user)
+    Oauth::RefreshToken.revoke_families refresh_tokens.where(user: user).distinct.pluck(:family_id)
+  end
+
+  private
+    def redirect_uris_are_safe
+      if !redirect_uris.is_a?(Array) || redirect_uris.empty? || redirect_uris.size > REDIRECT_URIS_MAXIMUM
+        errors.add :redirect_uris, "must list between 1 and #{REDIRECT_URIS_MAXIMUM} URIs"
+      elsif !redirect_uris.all? { safe_redirect_uri?(it) }
+        errors.add :redirect_uris, "must be https, or http to 127.0.0.1, ::1 or localhost, without a fragment"
+      end
+    end
+
+    def safe_redirect_uri?(redirect_uri)
+      if redirect_uri.is_a?(String) && redirect_uri.length <= REDIRECT_URI_MAXIMUM_LENGTH
+        uri = URI.parse(redirect_uri)
+
+        uri.hostname.present? && uri.fragment.nil? && uri.userinfo.nil? && (uri.scheme == "https" || loopback?(uri))
+      end
+    rescue URI::InvalidURIError
+      false
+    end
+
+    # RFC 8252 §7.3: a native app listens on whichever loopback port is free,
+    # so a loopback redirect URI matches its registration on any port.
+    # Everything else must still match exactly.
+    def same_loopback_uri_but_port?(registered, presented)
+      if presented.is_a?(String)
+        registered_uri, presented_uri = URI.parse(registered), URI.parse(presented)
+        loopback?(registered_uri) && all_but_port(registered_uri) == all_but_port(presented_uri)
+      end
+    rescue URI::InvalidURIError
+      false
+    end
+
+    def loopback?(uri)
+      uri.scheme == "http" && uri.hostname.in?(LOOPBACK_HOSTS)
+    end
+
+    def all_but_port(uri)
+      [ uri.scheme, uri.userinfo, uri.hostname, uri.path, uri.query, uri.fragment ]
+    end
+end

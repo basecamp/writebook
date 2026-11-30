@@ -93,6 +93,7 @@ class ReadOnlyTokenAccessTest < ActionDispatch::IntegrationTest
       users_path,
       session_transfer_path(users(:kevin).transfer_id),
       oauth_device_verification_path,
+      new_oauth_authorization_path(client_id: oauth_clients(:claude).uid, redirect_uri: oauth_clients(:claude).redirect_uris.first),
       new_session_path,
       first_run_path,
       book_bookmark_path(books(:handbook)),

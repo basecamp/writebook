@@ -1,4 +1,4 @@
-# OAuth error responses per RFC 6749 §5.2 and RFC 8628 §3.5, rendered as
+# OAuth error responses per RFC 6749 §5.2, RFC 7591 §3.2.2 and RFC 8628 §3.5, rendered as
 # {"error": "invalid_grant", "error_description": "..."}. Token endpoint
 # errors answer 400 except invalid_client, which answers 401.
 class Oauth::Error < StandardError
@@ -8,12 +8,15 @@ class Oauth::Error < StandardError
     invalid_request: :bad_request,
     invalid_client: :unauthorized,
     invalid_grant: :bad_request,
+    unauthorized_client: :bad_request,
     invalid_scope: :bad_request,
     unsupported_grant_type: :bad_request,
     access_denied: :bad_request,
     authorization_pending: :bad_request,
     slow_down: :bad_request,
-    expired_token: :bad_request
+    expired_token: :bad_request,
+    invalid_redirect_uri: :bad_request,
+    invalid_client_metadata: :bad_request
   }.freeze
 
   class << self
@@ -27,6 +30,10 @@ class Oauth::Error < StandardError
 
     def invalid_grant(description = nil)
       new :invalid_grant, description || "The provided authorization grant is invalid, expired, or revoked"
+    end
+
+    def unauthorized_client(description = nil)
+      new :unauthorized_client, description || "The client is not allowed to use this grant type"
     end
 
     def invalid_scope(description = nil)
@@ -51,6 +58,14 @@ class Oauth::Error < StandardError
 
     def expired_token(description = nil)
       new :expired_token, description || "The device code has expired"
+    end
+
+    def invalid_redirect_uri(description = nil)
+      new :invalid_redirect_uri, description || "One or more redirect URIs are invalid"
+    end
+
+    def invalid_client_metadata(description = nil)
+      new :invalid_client_metadata, description || "The client metadata is invalid"
     end
   end
 

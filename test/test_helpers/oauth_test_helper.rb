@@ -1,5 +1,7 @@
 module OauthTestHelper
   DAVIDS_ACCESS_TOKEN = "wb_at_#{"d" * 64}"
+  DAVIDS_CLAUDE_ACCESS_TOKEN = "wb_at_#{"c" * 64}"
+  DAVIDS_CLAUDE_REFRESH_TOKEN = "wb_rt_#{"c" * 64}"
   DAVIDS_EXPIRED_ACCESS_TOKEN = "wb_at_#{"e" * 64}"
   DAVIDS_REFRESH_TOKEN = "wb_rt_#{"d" * 64}"
   JASONS_ACCESS_TOKEN = "wb_at_#{"j" * 64}"

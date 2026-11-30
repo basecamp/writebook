@@ -7,6 +7,7 @@ module Oauth::TokenGenerator
     access_token: "wb_at_",
     refresh_token: "wb_rt_",
     device_code: "wb_dc_",
+    authorization_code: "wb_ac_",
     api_token: "wb_api_"
   }.freeze
 
@@ -22,6 +23,10 @@ module Oauth::TokenGenerator
 
   def device_code
     generate :device_code
+  end
+
+  def authorization_code
+    generate :authorization_code
   end
 
   def api_token

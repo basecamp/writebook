@@ -1,0 +1,19 @@
+<div class="flex flex-column gap txt-medium--responsive">
+  <strong class="txt-align-start">Connected apps</strong>
+  <p class="txt-align-start margin-none">Apps you connected to Writebook, such as AI assistants. Disconnecting one stops it from reaching your books.</p>
+
+  <ul role="list" class="flex flex-column gap">
+    <% Oauth::Client.connected_by(user).order(:created_at).each do |client| %>
+      <li class="flex align-center gap justify-space-between">
+        <span class="txt-align-start">
+          <%= client.display_name.upcase_first %>
+          <small><%= URI.parse(client.redirect_uris.first).host %></small>
+        </span>
+        <%= button_to user_connected_app_path(user, client), method: :delete, class: "btn", data: { turbo_confirm: "Disconnect #{client.display_name}? It stops working until you connect it again." } do %>
+          <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>
+          <span class="for-screen-reader">Disconnect <%= client.display_name %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

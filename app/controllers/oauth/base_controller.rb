@@ -11,9 +11,11 @@ class Oauth::BaseController < ActionController::API
   rescue_from Oauth::Error, with: :render_oauth_error
 
   private
+    # The CLI is the built-in client and has no row, so @client stays nil for it.
     def require_recognized_client
-      unless params[:client_id] == Oauth::CLIENT_ID
-        raise Oauth::Error.invalid_client
+      if params[:client_id] != Oauth::CLIENT_ID
+        @client = Oauth::Client.find_by_client_id(params[:client_id])
+        raise Oauth::Error.invalid_client if @client.nil?
       end
     end
 

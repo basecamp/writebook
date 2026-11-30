@@ -61,6 +61,12 @@
   <%= render "users/api_tokens", user: @user %>
 </div>
 
+<% if Oauth::Client.connected_by(@user).any? %>
+  <div class="panel margin-block-double shadow center">
+    <%= render "users/connected_apps", user: @user %>
+  </div>
+<% end %>
+
 <div class="panel margin-block-double shadow center">
   <%= button_to session_path, method: :delete, class: "btn center" do %>
     <%= image_tag "logout.svg", aria: { hidden: true }, size: 24 %>

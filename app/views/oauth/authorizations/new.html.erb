@@ -1,0 +1,25 @@
+<% content_for(:title) { "Connect #{@client.display_name}" } %>
+
+<div class="panel shadow center margin-block-double">
+  <h1 class="margin-block-end">Connect <%= @client.display_name %>?</h1>
+
+  <p>
+    <% if @scope == Oauth::Scoped::READ %>
+      It will be able to <strong>read, but not change,</strong> the books
+      <strong><%= Current.user.name %></strong> can read.
+    <% else %>
+      It will get <strong>full access</strong> to Writebook as
+      <strong><%= Current.user.name %></strong>, so it can read and change books.
+    <% end %>
+  </p>
+
+  <p>
+    Connecting sends you to <strong id="redirect_host"><%= URI.parse(@redirect_uri).host %></strong>.
+    <% if @client.name %>The app picked its own name, so only<% else %>Only<% end %> connect it if you started this from an app you trust.
+  </p>
+
+  <div class="flex gap justify-center margin-block">
+    <%= button_to "Deny", oauth_authorization_url, method: :delete, params: authorization_request_params, class: "btn", form: { data: { turbo: false } } %>
+    <%= button_to "Connect", oauth_authorization_url, params: authorization_request_params, class: "btn btn--reversed", form: { data: { turbo: false } } %>
+  </div>
+</div>

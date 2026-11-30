@@ -35,6 +35,10 @@ class Oauth::AccessToken < ApplicationRecord
     end
   end
 
+  def issued_to?(client)
+    refresh_token&.client == client
+  end
+
   def active?
     !expired? && !revoked?
   end

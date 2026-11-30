@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_25_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_11_30_120000) do
   create_table "accesses", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "book_id", null: false
@@ -136,6 +136,33 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_25_120000) do
     t.index ["user_id"], name: "index_oauth_access_tokens_on_user_id"
   end
 
+  create_table "oauth_authorization_codes", force: :cascade do |t|
+    t.string "code_digest", null: false
+    t.integer "client_id", null: false
+    t.integer "user_id", null: false
+    t.integer "refresh_token_id"
+    t.string "redirect_uri", null: false
+    t.string "code_challenge", null: false
+    t.string "scope", default: "read write", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "redeemed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_id"], name: "index_oauth_authorization_codes_on_client_id"
+    t.index ["code_digest"], name: "index_oauth_authorization_codes_on_code_digest", unique: true
+    t.index ["refresh_token_id"], name: "index_oauth_authorization_codes_on_refresh_token_id"
+    t.index ["user_id"], name: "index_oauth_authorization_codes_on_user_id"
+  end
+
+  create_table "oauth_clients", force: :cascade do |t|
+    t.string "uid", null: false
+    t.string "name"
+    t.json "redirect_uris", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["uid"], name: "index_oauth_clients_on_uid", unique: true
+  end
+
   create_table "oauth_device_grants", force: :cascade do |t|
     t.string "device_code_digest", null: false
     t.string "user_code", null: false
@@ -164,6 +191,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_25_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "scope", default: "read write", null: false
+    t.integer "client_id"
+    t.index ["client_id"], name: "index_oauth_refresh_tokens_on_client_id"
     t.index ["family_id"], name: "index_oauth_refresh_tokens_on_family_id"
     t.index ["token_digest"], name: "index_oauth_refresh_tokens_on_token_digest", unique: true
     t.index ["user_id"], name: "index_oauth_refresh_tokens_on_user_id"

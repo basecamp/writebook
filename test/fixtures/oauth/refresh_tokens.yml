@@ -16,3 +16,10 @@ kevins_read_only:
   token_digest: <%= Oauth::TokenDigester.digest("wb_rt_#{"r" * 64}") %>
   family_id: kevins-cli-family
   expires_at: <%= 30.days.from_now %>
+
+davids_claude:
+  user: david
+  client: claude
+  token_digest: <%= Oauth::TokenDigester.digest("wb_rt_#{"c" * 64}") %>
+  family_id: davids-claude-family
+  expires_at: <%= 30.days.from_now %>

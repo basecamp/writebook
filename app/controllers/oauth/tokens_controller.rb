@@ -3,6 +3,8 @@ class Oauth::TokensController < Oauth::BaseController
 
   def create
     case params[:grant_type]
+    when "authorization_code"
+      redeem_authorization_code
     when Oauth::DEVICE_CODE_GRANT_TYPE
       redeem_device_code
     when "refresh_token"
@@ -13,7 +15,24 @@ class Oauth::TokensController < Oauth::BaseController
   end
 
   private
+    def redeem_authorization_code
+      code = Oauth::AuthorizationCode.find_by_raw_code(params[:code])
+
+      if code.nil?
+        raise Oauth::Error.invalid_grant("Invalid authorization code")
+      end
+
+      access_token, refresh_token = code.redeem!(client: @client,
+        redirect_uri: params[:redirect_uri], code_verifier: params[:code_verifier])
+
+      render json: token_response(access_token, refresh_token)
+    end
+
     def redeem_device_code
+      if @client
+        raise Oauth::Error.unauthorized_client
+      end
+
       grant = Oauth::DeviceGrant.find_by_raw_device_code(params[:device_code])
 
       if grant.nil?
@@ -27,7 +46,7 @@ class Oauth::TokensController < Oauth::BaseController
     end
 
     def rotate_refresh_token
-      refresh_token = Oauth::RefreshToken.find_presented!(params[:refresh_token])
+      refresh_token = Oauth::RefreshToken.find_presented!(params[:refresh_token], client: @client)
       successor = refresh_token.rotate!
 
       render json: token_response(successor.issue_access_token!, successor)

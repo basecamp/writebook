@@ -9,7 +9,11 @@ Rails.application.routes.draw do
     end
   end
 
+  get ".well-known/oauth-authorization-server", to: "oauth/metadata#show", as: :oauth_metadata
+
   scope :oauth, module: "oauth", as: :oauth do
+    resources :clients, only: :create
+    resource :authorization, only: %i[ new create destroy ]
     resources :device_authorizations, only: :create
     resources :tokens, only: :create
     resources :revocations, only: :create
@@ -68,6 +72,7 @@ Rails.application.routes.draw do
     scope module: "users" do
       resource :profile
       resources :api_tokens, only: %i[ create destroy ]
+      resources :connected_apps, only: :destroy
     end
   end
 
