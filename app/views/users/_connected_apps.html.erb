@@ -1,6 +1,9 @@
 <div class="flex flex-column gap txt-medium--responsive">
   <strong class="txt-align-start">Connected apps</strong>
-  <p class="txt-align-start margin-none">Apps you connected to Writebook, such as AI assistants. Disconnecting one stops it from reaching your books.</p>
+  <div class="flex align-center gap">
+    <%= translation_button(:connected_apps) %>
+    <p class="txt-align-start margin-none">Apps you connected to Writebook, such as AI assistants. Disconnecting one stops it from reaching your books.</p>
+  </div>
 
   <ul role="list" class="flex flex-column gap">
     <% Oauth::Client.connected_by(user).order(:created_at).each do |client| %>

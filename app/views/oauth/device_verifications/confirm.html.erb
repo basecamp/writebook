@@ -4,7 +4,10 @@
   <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
   <h1 class="margin-none-block-start margin-block-end">Connect this device?</h1>
 
-  <p class="margin-none">Check that your terminal shows this code:</p>
+  <div class="flex align-center justify-center gap">
+    <%= translation_button(:check_device_code) %>
+    <p class="margin-none txt-align-start">Check that your terminal shows this code:</p>
+  </div>
   <p class="code-tiles">
     <span class="for-screen-reader"><%= @grant.formatted_user_code %></span>
     <% @grant.formatted_user_code.each_char do |character| %>
@@ -16,15 +19,21 @@
     <% end %>
   </p>
 
-  <p>
+  <div class="flex align-center gap margin-block">
     <% if @grant.read_only? %>
-      A device showing this code will be able to <strong>read, but not change,</strong> the books
-      <strong><%= Current.user.name %></strong> can read.
+      <%= translation_button(:device_read_only) %>
+      <p class="margin-none txt-align-start">
+        A device showing this code will be able to <strong>read, but not change,</strong> the books
+        <strong><%= Current.user.name %></strong> can read.
+      </p>
     <% else %>
-      A device showing this code will get <strong>full access</strong> to Writebook as
-      <strong><%= Current.user.name %></strong>.
+      <%= translation_button(:device_full_access) %>
+      <p class="margin-none txt-align-start">
+        A device showing this code will get <strong>full access</strong> to Writebook as
+        <strong><%= Current.user.name %></strong>.
+      </p>
     <% end %>
-  </p>
+  </div>
 
   <% if @error %>
     <p class="txt-negative"><%= @error %></p>
@@ -34,16 +43,22 @@
     <%= form.hidden_field :user_code, value: @grant.user_code %>
 
     <% if @grant.admin? && Current.user.can_administer? %>
-      <label class="confirmation">
-        <%= form.check_box :admin, checked: false %>
-        Manage people and settings
-      </label>
+      <div class="flex align-center gap">
+        <%= translation_button(:manage_people) %>
+        <label class="confirmation flex-item-grow">
+          <%= form.check_box :admin, checked: false %>
+          Manage people and settings
+        </label>
+      </div>
     <% end %>
 
-    <label class="confirmation">
-      <%= form.check_box :initiation_confirmed %>
-      I requested this code myself
-    </label>
+    <div class="flex align-center gap">
+      <%= translation_button(:initiation_confirmed) %>
+      <label class="confirmation flex-item-grow">
+        <%= form.check_box :initiation_confirmed %>
+        I requested this code myself
+      </label>
+    </div>
   <% end %>
 
   <div class="flex gap justify-center margin-block">
