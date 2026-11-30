@@ -14,7 +14,9 @@ class Oauth::ClientsController < Oauth::BaseController
   end
 
   private
+    # The fields as sent, so Oauth::Client.register can refuse one of the wrong
+    # type instead of strong parameters quietly dropping it.
     def client_metadata
-      params.permit(:client_name, :token_endpoint_auth_method, redirect_uris: [], grant_types: [], response_types: [])
+      request.request_parameters.slice(*Oauth::Client::REGISTRATION_FIELDS).with_indifferent_access
     end
 end

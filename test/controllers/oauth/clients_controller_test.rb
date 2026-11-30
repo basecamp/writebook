@@ -67,6 +67,24 @@ class Oauth::ClientsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "recognized fields of the wrong type are refused, not dropped" do
+    [
+      { grant_types: "client_credentials" },
+      { token_endpoint_auth_method: [ "client_secret_basic" ] },
+      { response_types: "token" },
+      { grant_types: [ { type: "authorization_code" } ] },
+      { client_name: 42 },
+      { client_name: { en: "Claude" } }
+    ].each do |metadata|
+      assert_no_difference -> { Oauth::Client.count } do
+        register client_name: "Claude", redirect_uris: [ "https://claude.ai/api/mcp/auth_callback" ], **metadata
+      end
+
+      assert_response :bad_request, metadata.inspect
+      assert_equal "invalid_client_metadata", response.parsed_body["error"], metadata.inspect
+    end
+  end
+
   private
     def register(**metadata)
       post oauth_clients_url, params: metadata.to_json, headers: { "Content-Type" => "application/json" }

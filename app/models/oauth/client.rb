@@ -14,6 +14,7 @@ class Oauth::Client < ApplicationRecord
   include MetadataDocument
 
   GRANT_TYPES = %w[ authorization_code refresh_token ].freeze
+  REGISTRATION_FIELDS = %w[ client_name token_endpoint_auth_method grant_types response_types redirect_uris ].freeze
   LOOPBACK_HOSTS = %w[ 127.0.0.1 ::1 localhost ].freeze
   REDIRECT_URIS_MAXIMUM = 10
   REDIRECT_URI_MAXIMUM_LENGTH = 2000
@@ -36,7 +37,9 @@ class Oauth::Client < ApplicationRecord
 
   class << self
     def register(metadata)
-      if metadata[:token_endpoint_auth_method].present? && metadata[:token_endpoint_auth_method] != "none"
+      if field = malformed_registration_field(metadata)
+        raise Oauth::Error.invalid_client_metadata("#{field} has the wrong type")
+      elsif metadata[:token_endpoint_auth_method].present? && metadata[:token_endpoint_auth_method] != "none"
         raise Oauth::Error.invalid_client_metadata("Only public clients can register, with token_endpoint_auth_method none")
       elsif (Array(metadata[:grant_types]) - GRANT_TYPES).any?
         raise Oauth::Error.invalid_client_metadata("Only the authorization_code and refresh_token grant types are supported")
@@ -66,6 +69,14 @@ class Oauth::Client < ApplicationRecord
         find_by uid: client_id
       end
     end
+
+    private
+      # redirect_uris of the wrong type are left to the redirect URI checks,
+      # which answer invalid_redirect_uri.
+      def malformed_registration_field(metadata)
+        %i[ client_name token_endpoint_auth_method ].find { !metadata[it].nil? && !metadata[it].is_a?(String) } ||
+          %i[ grant_types response_types ].find { !metadata[it].nil? && !(metadata[it].is_a?(Array) && metadata[it].all?(String)) }
+      end
   end
 
   def registration_response
