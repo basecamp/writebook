@@ -107,8 +107,9 @@ module Authentication
       end
     end
 
-    def request_full_access
-      response.headers["WWW-Authenticate"] = 'Bearer error="insufficient_scope"'
+    # RFC 6750 §3: the scope the request needed, so a client knows what to ask for.
+    def request_full_access(scope = Oauth::Scoped::FULL)
+      response.headers["WWW-Authenticate"] = %(Bearer error="insufficient_scope", scope="#{scope}")
       head :forbidden
     end
 
@@ -122,7 +123,7 @@ module Authentication
     # admin scope, as access made there can outlive the token. A browser
     # session is unaffected.
     def require_admin_access
-      request_full_access unless admin_access?
+      request_full_access(Oauth::Scoped::ADMIN) unless admin_access?
     end
 
     def admin_access?

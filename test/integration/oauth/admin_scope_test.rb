@@ -125,7 +125,7 @@ class Oauth::AdminScopeTest < ActionDispatch::IntegrationTest
 
     def assert_insufficient_scope
       assert_response :forbidden
-      assert_equal 'Bearer error="insufficient_scope"', response.headers["WWW-Authenticate"]
+      assert_equal 'Bearer error="insufficient_scope", scope="read write admin"', response.headers["WWW-Authenticate"]
     end
 
     def requested_grant

@@ -72,7 +72,7 @@ class ReadOnlyTokenAccessTest < ActionDispatch::IntegrationTest
         process verb, path, headers: bearer_headers(token), params: { book: { title: "Changed" }, leaf: { title: "Changed" }, page: { body: "Changed" } }
       end
       assert_response :forbidden, "expected #{verb.upcase} #{path} to be refused"
-      assert_equal 'Bearer error="insufficient_scope"', response.headers["WWW-Authenticate"]
+      assert_equal 'Bearer error="insufficient_scope", scope="read write"', response.headers["WWW-Authenticate"]
     end
   end
 
@@ -103,7 +103,7 @@ class ReadOnlyTokenAccessTest < ActionDispatch::IntegrationTest
     ].product(read_only_tokens).each do |path, token|
       get path, headers: bearer_headers(token)
       assert_response :forbidden, "expected GET #{path} to be refused"
-      assert_equal 'Bearer error="insufficient_scope"', response.headers["WWW-Authenticate"]
+      assert_equal 'Bearer error="insufficient_scope", scope="read write"', response.headers["WWW-Authenticate"]
     end
   end
 
@@ -151,7 +151,7 @@ class ReadOnlyTokenAccessTest < ActionDispatch::IntegrationTest
     patch book_page_url(books(:handbook), leaves(:welcome_page), format: :json),
       headers: bearer_headers(KEVINS_READ_ONLY_ACCESS_TOKEN), params: { page: { body: "Changed" } }
     assert_response :forbidden
-    assert_equal 'Bearer error="insufficient_scope"', response.headers["WWW-Authenticate"]
+    assert_equal 'Bearer error="insufficient_scope", scope="read write"', response.headers["WWW-Authenticate"]
     assert_equal "This is _such_ a great handbook.", leaves(:welcome_page).reload.leafable.body.content.to_s
 
     patch book_page_url(books(:handbook), leaves(:welcome_page), format: :json),
