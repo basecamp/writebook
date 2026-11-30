@@ -28,12 +28,19 @@ class Oauth::AuthorizationsController < ApplicationController
   end
 
   private
+    # With outside apps off, nothing is fetched or looked up at all.
     def set_client
-      @client = Oauth::Client.resolve(params[:client_id])
-      @redirect_uri = params[:redirect_uri]
+      if Current.account.outside_apps_off?
+        render :not_allowed, status: :forbidden
+      else
+        @client = Oauth::Client.resolve(params[:client_id])
+        @redirect_uri = params[:redirect_uri]
 
-      unless @client&.redirect_uri_registered?(@redirect_uri)
-        render :invalid, status: :bad_request
+        if !@client&.redirect_uri_registered?(@redirect_uri)
+          render :invalid, status: :bad_request
+        elsif !Current.account.allows_outside_app?(@client)
+          render :not_allowed, status: :forbidden
+        end
       end
     end
 

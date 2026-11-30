@@ -5,8 +5,12 @@ class Oauth::ClientsController < Oauth::BaseController
   rate_limit to: 60, within: 1.hour, name: "registrations", with: -> { render_rate_limit_exceeded }
 
   def create
-    client = Oauth::Client.register(client_metadata)
-    render json: client.registration_response, status: :created
+    if Current.account.outside_apps_any?
+      client = Oauth::Client.register(client_metadata)
+      render json: client.registration_response, status: :created
+    else
+      raise Oauth::Error.invalid_client_metadata("This Writebook doesn't accept app registrations")
+    end
   end
 
   private

@@ -20,6 +20,25 @@
     <h1 class="margin-none">Outside apps</h1>
     <p class="txt-align-start margin-none">Apps such as AI assistants that people on this account can connect to Writebook.</p>
 
+    <%= form_with model: Current.account, url: account_outside_app_policy_url, method: :patch, class: "flex flex-column gap", data: { turbo: false } do |form| %>
+      <label class="confirmation">
+        <%= form.radio_button :outside_apps, "any" %>
+        <span>Allow any app</span>
+      </label>
+
+      <label class="confirmation">
+        <%= form.radio_button :outside_apps, "verified" %>
+        <span>Allow only verified apps, from <%= Oauth::Client::MetadataDocument::RECOGNIZED_HOSTS.to_sentence %></span>
+      </label>
+
+      <label class="confirmation">
+        <%= form.radio_button :outside_apps, "off" %>
+        <span>Don't allow outside apps. The Writebook command-line tool still works.</span>
+      </label>
+
+      <button type="submit" class="btn center">Save</button>
+    <% end %>
+
     <% if @clients.any? %>
       <ul role="list" class="flex flex-column gap">
         <% @clients.each do |client| %>

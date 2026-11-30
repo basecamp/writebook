@@ -6,7 +6,7 @@ class Oauth::MetadataController < Oauth::BaseController
       issuer: root_url.chomp("/"),
       authorization_endpoint: new_oauth_authorization_url,
       token_endpoint: oauth_tokens_url,
-      registration_endpoint: oauth_clients_url,
+      registration_endpoint: (oauth_clients_url if Current.account.outside_apps_any?),
       revocation_endpoint: oauth_revocations_url,
       device_authorization_endpoint: oauth_device_authorizations_url,
       response_types_supported: %w[ code ],
@@ -16,7 +16,7 @@ class Oauth::MetadataController < Oauth::BaseController
       token_endpoint_auth_methods_supported: %w[ none ],
       revocation_endpoint_auth_methods_supported: %w[ none ],
       scopes_supported: %w[ read write ],
-      client_id_metadata_document_supported: true
-    }
+      client_id_metadata_document_supported: !Current.account.outside_apps_off?
+    }.compact
   end
 end

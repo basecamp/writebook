@@ -27,6 +27,7 @@ Rails.application.routes.draw do
     scope module: "accounts" do
       resource :join_code, only: :create
       resource :custom_styles, only: %i[ edit update ]
+      resource :outside_app_policy, only: :update
       resources :outside_apps, only: :index do
         resource :connections, only: :destroy, module: :outside_apps
       end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_130000) do
   create_table "accesses", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "book_id", null: false
@@ -30,6 +30,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_120000) do
     t.text "custom_styles"
     t.text "embed_providers"
     t.integer "singleton_guard", default: 0, null: false
+    t.string "outside_apps", default: "any", null: false
     t.index ["singleton_guard"], name: "index_accounts_on_singleton_guard", unique: true
   end
 

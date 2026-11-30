@@ -1,5 +1,5 @@
 class Oauth::TokensController < Oauth::BaseController
-  before_action :require_recognized_client
+  before_action :require_recognized_client, :require_allowed_client
 
   def create
     case params[:grant_type]
@@ -15,6 +15,14 @@ class Oauth::TokensController < Oauth::BaseController
   end
 
   private
+    # An app the account no longer allows can't finish connecting or renew
+    # its tokens. The CLI is always allowed.
+    def require_allowed_client
+      if @client && !Current.account.allows_outside_app?(@client)
+        raise Oauth::Error.unauthorized_client("This Writebook doesn't allow this app")
+      end
+    end
+
     def redeem_authorization_code
       code = Oauth::AuthorizationCode.find_by_raw_code(params[:code])
 
