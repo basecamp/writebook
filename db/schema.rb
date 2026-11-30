@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_140000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
   create_table "accesses", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "book_id", null: false
@@ -197,6 +197,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_140000) do
     t.string "scope", default: "read write", null: false
     t.integer "client_id"
     t.string "audience"
+    t.datetime "last_used_at"
     t.index ["client_id"], name: "index_oauth_refresh_tokens_on_client_id"
     t.index ["family_id"], name: "index_oauth_refresh_tokens_on_family_id"
     t.index ["token_digest"], name: "index_oauth_refresh_tokens_on_token_digest", unique: true

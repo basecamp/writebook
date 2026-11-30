@@ -78,6 +78,7 @@ class Oauth::Client < ApplicationRecord
     def prune_unused
       where.missing(:refresh_tokens).where(created_at: ...UNUSED_CLIENT_LIFETIME.ago).destroy_all
       Oauth::AuthorizationCode.stale.delete_all
+      Oauth::AccessToken.stale.delete_all
     end
 
     # Per client id, for every client in the relation, in one query each.
@@ -86,8 +87,7 @@ class Oauth::Client < ApplicationRecord
     end
 
     def last_used_times
-      Oauth::AccessToken.joins(:refresh_token).where(oauth_refresh_tokens: { client_id: select(:id) })
-        .group("oauth_refresh_tokens.client_id").maximum(:last_used_at)
+      Oauth::RefreshToken.where(client_id: select(:id)).group(:client_id).maximum(:last_used_at)
     end
 
     def find_by_client_id(client_id)

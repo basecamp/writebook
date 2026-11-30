@@ -2,7 +2,7 @@ require "test_helper"
 
 class Accounts::OutsideAppsControllerTest < ActionDispatch::IntegrationTest
   test "index lists every outside app for administrators" do
-    oauth_access_tokens(:davids_claude).update_column :last_used_at, 2.days.ago
+    oauth_refresh_tokens(:davids_claude).update_column :last_used_at, 2.days.ago
 
     sign_in :david
     get account_outside_apps_url

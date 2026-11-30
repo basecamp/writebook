@@ -37,6 +37,21 @@ class Oauth::ClientTest < ActiveSupport::TestCase
     end
   end
 
+  test "pruning deletes access tokens a day past expiry, and the refresh token keeps when one was last used" do
+    refresh_token = oauth_refresh_tokens(:davids_claude)
+    old, recent = 2.times.map { refresh_token.issue_access_token! }
+
+    travel 1.hour + 1.day + 1.minute
+    recent.update!(expires_at: 1.hour.ago)
+    old.record_use
+
+    Oauth::PruneClientsJob.perform_now
+
+    assert_not Oauth::AccessToken.exists?(old.id)
+    assert Oauth::AccessToken.exists?(recent.id)
+    assert_equal Time.current.to_i, refresh_token.reload.last_used_at.to_i
+  end
+
   test "pruning deletes codes more than a day past expiry, redeemed or not, for clients that stay connected" do
     client = oauth_clients(:claude)
     redeemed, unredeemed, recent = 3.times.map do

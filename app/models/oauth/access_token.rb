@@ -2,6 +2,7 @@ class Oauth::AccessToken < ApplicationRecord
   include Oauth::Scoped
 
   EXPIRES_IN = 1.hour
+  RETENTION = 1.day
   EXCHANGED_EXPIRES_IN = 5.minutes
   MINIMUM_EXCHANGEABLE_LIFETIME = 10.seconds
   ACTIVITY_REFRESH_RATE = 1.hour
@@ -16,6 +17,7 @@ class Oauth::AccessToken < ApplicationRecord
   # Tokens bound to the MCP server (Oauth::McpServer) are only good for
   # exchanging there, never for Writebook itself.
   scope :unbound, -> { where(audience: nil) }
+  scope :stale, -> { where(expires_at: ...RETENTION.ago) }
 
   attr_accessor :raw_token
 
@@ -96,9 +98,12 @@ class Oauth::AccessToken < ApplicationRecord
     end
   end
 
+  # Also on the refresh token, which outlives its access tokens: they're
+  # deleted a day past expiry.
   def record_use
     if last_used_at.nil? || last_used_at.before?(ACTIVITY_REFRESH_RATE.ago)
       update_column :last_used_at, Time.current
+      refresh_token&.update_column :last_used_at, Time.current
     end
   end
 end
