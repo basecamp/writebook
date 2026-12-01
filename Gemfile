@@ -13,8 +13,8 @@ gem "redis-client", ">= 0.28.0"
 gem "puma", "~> 7.2", ">= 7.2.2"
 
 # Jobs
-gem "resque", "~> 2.6.0"
-gem "resque-pool", "~> 0.7.1"
+gem "resque", "~> 3.2.0"
+gem "resque-pool", "~> 0.8.0"
 
 # Front-end
 gem "propshaft"
