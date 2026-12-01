@@ -29,6 +29,7 @@ gem "rouge", "~> 4.5"
 gem "bcrypt", "~> 3.1.7"
 gem "image_processing", "~> 1.13"
 gem "rqrcode"
+gem "surfguard", "~> 0.2.0"
 gem "thruster"
 gem "useragent", github: "basecamp/useragent"
 gem "front_matter_parser"
@@ -46,5 +47,6 @@ end
 
 group :test do
   gem "capybara"
+  gem "mocha"
   gem "selenium-webdriver"
 end

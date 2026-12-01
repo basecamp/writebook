@@ -16,6 +16,20 @@ class Oauth::TokensControllerTest < ActionDispatch::IntegrationTest
       Oauth::RefreshToken.find_by_raw_token(tokens["refresh_token"]).family_id
   end
 
+  test "a predecessor's copy of its successor is cleared once the successor rotates or the family is revoked" do
+    refresh
+    successor = response.parsed_body["refresh_token"]
+    assert oauth_refresh_tokens(:davids).reload.successor_raw_token.present?
+
+    refresh successor
+    assert_response :success
+    assert_nil oauth_refresh_tokens(:davids).reload.successor_raw_token
+    assert Oauth::RefreshToken.find_by_raw_token(successor).successor_raw_token.present?
+
+    oauth_refresh_tokens(:davids).revoke_family
+    assert_nil Oauth::RefreshToken.find_by_raw_token(successor).successor_raw_token
+  end
+
   test "replaying a refresh inside the grace window returns the same successor" do
     refresh
     first = response.parsed_body
@@ -67,9 +81,27 @@ class Oauth::TokensControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "unknown grant types are rejected" do
-    post oauth_tokens_url, params: { client_id: Oauth::CLIENT_ID, grant_type: "authorization_code" }
+    post oauth_tokens_url, params: { client_id: Oauth::CLIENT_ID, grant_type: "password" }
     assert_response :bad_request
     assert_equal "unsupported_grant_type", response.parsed_body["error"]
+  end
+
+  test "a refresh token refreshes only for the client it was issued to" do
+    post oauth_tokens_url, params: { client_id: oauth_clients(:cursor).uid, grant_type: "refresh_token", refresh_token: DAVIDS_CLAUDE_REFRESH_TOKEN }
+    assert_equal "invalid_grant", response.parsed_body["error"]
+
+    refresh DAVIDS_CLAUDE_REFRESH_TOKEN
+    assert_equal "invalid_grant", response.parsed_body["error"]
+
+    post oauth_tokens_url, params: { client_id: oauth_clients(:claude).uid, grant_type: "refresh_token", refresh_token: DAVIDS_REFRESH_TOKEN }
+    assert_equal "invalid_grant", response.parsed_body["error"]
+
+    assert_not oauth_refresh_tokens(:davids_claude).reload.rotated?
+    assert_not oauth_refresh_tokens(:davids).reload.rotated?
+
+    post oauth_tokens_url, params: { client_id: oauth_clients(:claude).uid, grant_type: "refresh_token", refresh_token: DAVIDS_CLAUDE_REFRESH_TOKEN }
+    assert_response :success
+    assert_equal oauth_clients(:claude), Oauth::RefreshToken.find_by_raw_token(response.parsed_body["refresh_token"]).client
   end
 
   test "an unrecognized client is rejected" do

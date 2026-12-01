@@ -251,7 +251,7 @@ class Oauth::DeviceFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "an unknown or malformed scope is refused" do
-    [ "read admin", "read\twrite", "\t", "read  write", " read" ].each do |scope|
+    [ "read superuser", "read\twrite", "\t", "read  write", " read" ].each do |scope|
       assert_no_difference -> { Oauth::DeviceGrant.count } do
         post oauth_device_authorizations_url, params: { client_id: Oauth::CLIENT_ID, scope: scope }
       end

@@ -13,6 +13,11 @@
   }
 }
 
+.panel__translation {
+  inset: var(--block-space) auto auto var(--block-space);
+  position: absolute;
+}
+
 .panel__close {
   border: 0;
   font-size: 0.6rem;

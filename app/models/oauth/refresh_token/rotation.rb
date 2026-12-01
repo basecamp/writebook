@@ -29,7 +29,7 @@ module Oauth::RefreshToken::Rotation
 
   private
     def rotate_freshly!
-      successor = self.class.generate!(user: user, scope: scope, family_id: family_id)
+      successor = self.class.generate!(user: user, scope: scope, client: client, audience: audience, family_id: family_id)
 
       if rotate_to?(successor)
         successor
@@ -46,7 +46,9 @@ module Oauth::RefreshToken::Rotation
 
     # UPDATE WHERE rotated_at IS NULL, so concurrent refreshes can't fork
     # the family. The successor's raw token is stored encrypted for grace
-    # window retries; the race loser destroys its speculative successor.
+    # window retries; the race loser destroys its speculative successor. A
+    # token that rotates has been received, so its predecessor's encrypted copy
+    # of it is no longer needed and is cleared.
     def rotate_to?(successor)
       rotated = self.class.where(id: id, rotated_at: nil, revoked_at: nil).update_all(
         rotated_at: Time.current,
@@ -54,6 +56,7 @@ module Oauth::RefreshToken::Rotation
         successor_raw_token: encryptor.encrypt_and_sign(successor.raw_token)) == 1
 
       if rotated
+        self.class.where(replaced_by_id: id).update_all(successor_raw_token: nil)
         reload
         true
       else

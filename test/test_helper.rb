@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "mocha/minitest"
 
 module ActiveSupport
   class TestCase
@@ -10,7 +11,7 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    include OauthTestHelper, SessionTestHelper
+    include ClientMetadataDocumentTestHelper, OauthTestHelper, SessionTestHelper
 
     # Tests assert against the shipped provider table, so a per-install
     # WRITEBOOK_EMBED_PROVIDERS in the shell must not leak in — nor out.

@@ -32,4 +32,22 @@ class Oauth::RevocationsControllerTest < ActionDispatch::IntegrationTest
     post oauth_revocations_url, params: { client_id: Oauth::CLIENT_ID, token: "wb_rt_nonsense" }
     assert_response :success
   end
+
+  test "a registered client revokes its own tokens and nobody else's" do
+    post oauth_revocations_url, params: { client_id: oauth_clients(:claude).uid, token: DAVIDS_REFRESH_TOKEN }
+    assert_response :success
+    assert_not oauth_refresh_tokens(:davids).reload.revoked?
+
+    post oauth_revocations_url, params: { client_id: oauth_clients(:claude).uid, token: KEVINS_API_TOKEN }
+    assert_response :success
+    assert ApiToken.find_by_raw_token(KEVINS_API_TOKEN)
+
+    post oauth_revocations_url, params: { client_id: Oauth::CLIENT_ID, token: DAVIDS_CLAUDE_ACCESS_TOKEN }
+    assert_not oauth_access_tokens(:davids_claude).reload.revoked?
+
+    post oauth_revocations_url, params: { client_id: oauth_clients(:claude).uid, token: DAVIDS_CLAUDE_REFRESH_TOKEN }
+    assert_response :success
+    assert oauth_refresh_tokens(:davids_claude).reload.revoked?
+    assert oauth_access_tokens(:davids_claude).reload.revoked?
+  end
 end

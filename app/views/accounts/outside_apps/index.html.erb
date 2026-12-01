@@ -1,0 +1,97 @@
+<% content_for(:title) { "Outside apps" } %>
+
+<% content_for :header do %>
+  <nav>
+    <%= link_to users_path, class: "btn" do %>
+      <%= image_tag "arrow-left.svg", aria: { hidden: true }, size: 24 %>
+      <span class="for-screen-reader">Go back</span>
+    <% end %>
+
+    <div class="breadcrumbs">
+      <%= render "books/index_link" %>
+      <span class="flex-item-no-shrink">▸</span>
+      <%= image_tag "login-keys.svg", aria: { label: "Outside apps" }, size: 19, class: "colorize--black", alt: "Outside apps" %>
+    </div>
+  </nav>
+<% end %>
+
+<div class="panel margin-block-double shadow center">
+  <div class="flex flex-column gap txt-medium--responsive">
+    <div class="flex align-center gap-half center full-width justify-center">
+      <span class="txt-medium"><%= translation_button(:outside_apps) %></span>
+      <h1 class="margin-none">Outside apps</h1>
+    </div>
+
+    <%= form_with model: Current.account, url: account_outside_app_policy_url, method: :patch, class: "flex flex-column gap", data: { turbo: false } do |form| %>
+      <label class="confirmation">
+        <%= form.radio_button :outside_apps, "any" %>
+        <span>Allow any app</span>
+      </label>
+
+      <label class="confirmation">
+        <%= form.radio_button :outside_apps, "verified" %>
+        <span>Allow only verified apps</span>
+      </label>
+
+      <label class="confirmation">
+        <%= form.radio_button :outside_apps, "off" %>
+        <span>Don't allow outside apps</span>
+      </label>
+
+      <button type="submit" class="btn btn--reversed center">
+        <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+        <span class="for-screen-reader">Save</span>
+      </button>
+    <% end %>
+  </div>
+</div>
+
+<div class="panel margin-block-double shadow center">
+  <div class="flex flex-column gap txt-medium--responsive">
+    <div class="flex align-center gap">
+      <%= translation_button(:connected_outside_apps) %>
+      <strong class="txt-align-start">Connected apps</strong>
+    </div>
+
+    <% if @clients.any? %>
+      <ul role="list" class="flex flex-column gap">
+        <% @clients.each do |client| %>
+          <li class="flex align-center gap justify-space-between" id="<%= dom_id(client) %>">
+            <span class="flex flex-column txt-align-start">
+              <span class="flex align-center gap-half">
+                <%= client.display_name.upcase_first %>
+                <% if client.verified? %><%= render "oauth/verified" %><% end %>
+              </span>
+              <small class="txt-subtle">
+                <%= client.home %><% if (count = @connected_user_counts[client.id]) %>, connected by <%= pluralize(count, "person", plural: "people") %><% end %>
+              </small>
+            </span>
+            <span class="flex align-center gap flex-item-no-shrink">
+              <% if client.verified? %>
+                <%= button_to account_outside_app_trust_path(client), method: :delete, class: "btn btn--reversed",
+                      title: "Stop trusting #{client.display_name}",
+                      data: { turbo_confirm: "Stop trusting #{client.display_name}? It no longer counts as verified." } do %>
+                  <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+                  <span class="for-screen-reader">Stop trusting <%= client.display_name %></span>
+                <% end %>
+              <% else %>
+                <%= button_to account_outside_app_trust_path(client), class: "btn", title: "Trust #{client.display_name}" do %>
+                  <%= image_tag "check.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
+                  <span class="for-screen-reader">Trust <%= client.display_name %></span>
+                <% end %>
+              <% end %>
+
+              <%= button_to account_outside_app_connections_path(client), method: :delete, class: "btn",
+                    data: { turbo_confirm: "Disconnect #{client.display_name} for everyone? It stops working for everyone who connected it." } do %>
+                <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>
+                <span class="for-screen-reader">Disconnect <%= client.display_name %> for everyone</span>
+              <% end %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="txt-align-start margin-none">No outside apps have been connected yet.</p>
+    <% end %>
+  </div>
+</div>

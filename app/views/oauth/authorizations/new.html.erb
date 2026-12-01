@@ -1,0 +1,67 @@
+<% content_for(:title) { "Connect an app" } %>
+
+<div class="panel shadow center margin-block-double">
+  <%= image_tag "writebook-icon.svg", aria: { hidden: true }, class: "product__logo center colorize--black", size: 130 %>
+  <div class="panel__translation">
+    <% if @client.verified? %>
+      <%= translation_button(:connect_app_verified) %>
+    <% else %>
+      <%= translation_button(:connect_app_unverified) %>
+    <% end %>
+  </div>
+  <h1 class="margin-none-block-start margin-block-end">Connect an app?</h1>
+
+  <p id="app_name" class="flex flex-column margin-none">
+    <% if @client.name %>
+      The app calls itself
+      <span class="txt-large">“<%= @client.name %>”</span>
+    <% else %>
+      The app didn't give a name.
+    <% end %>
+  </p>
+
+  <% unless @client.verified? %>
+    <p id="unverified">
+      <span class="txt-highlight">We haven't verified this app.</span>
+      Only connect it if you trust <strong id="redirect_host"><%= Oauth::Client.redirect_destination(@redirect_uri) %></strong>.
+    </p>
+  <% end %>
+
+  <p>It will act as you on <strong><%= request.host %></strong>, with the access you choose below.</p>
+
+  <%= form_with url: oauth_authorization_url, id: "connect_app", class: "flex flex-column gap", data: { turbo: false } do |form| %>
+    <% authorization_request_params.each do |name, value| %>
+      <%= form.hidden_field name, value: value, id: nil %>
+    <% end %>
+
+    <label class="confirmation">
+      <%= form.radio_button :access, Oauth::Scoped::READ, checked: true %>
+      <span>Read books</span>
+    </label>
+
+    <% if @scope != Oauth::Scoped::READ %>
+      <label class="confirmation">
+        <%= form.radio_button :access, Oauth::Scoped::FULL %>
+        <span>Read and change books</span>
+      </label>
+    <% end %>
+
+    <% if @scope == Oauth::Scoped::ADMIN && Current.user.can_administer? %>
+      <label class="confirmation">
+        <%= form.check_box :admin, checked: false %>
+        <span>Also manage people and settings</span>
+      </label>
+    <% end %>
+  <% end %>
+
+  <div class="flex gap justify-center margin-block">
+    <%= button_to oauth_authorization_url, method: :delete, params: authorization_request_params, class: "btn", form: { data: { turbo: false } } do %>
+      <%= image_tag "remove.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
+      <span class="for-screen-reader">Deny</span>
+    <% end %>
+    <button type="submit" form="connect_app" class="btn btn--reversed">
+      <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
+      <span class="for-screen-reader">Connect</span>
+    </button>
+  </div>
+</div>

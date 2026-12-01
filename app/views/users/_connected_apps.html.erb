@@ -1,0 +1,24 @@
+<div class="flex flex-column gap txt-medium--responsive">
+  <div class="flex align-center gap">
+    <%= translation_button(:connected_apps) %>
+    <strong class="txt-align-start">Connected apps</strong>
+  </div>
+
+  <ul role="list" class="flex flex-column gap">
+    <% Oauth::Client.connected_by(user).order(:created_at).each do |client| %>
+      <li class="flex align-center gap justify-space-between">
+        <span class="flex flex-column txt-align-start">
+          <span class="flex align-center gap-half">
+            <%= client.display_name.upcase_first %>
+            <% if client.verified? %><%= render "oauth/verified" %><% end %>
+          </span>
+          <small class="txt-subtle">Sends you to <%= client.redirect_destination %></small>
+        </span>
+        <%= button_to user_connected_app_path(user, client), method: :delete, class: "btn", data: { turbo_confirm: "Disconnect #{client.display_name}? It stops working until you connect it again." } do %>
+          <%= image_tag "trash.svg", aria: { hidden: true }, size: 24 %>
+          <span class="for-screen-reader">Disconnect <%= client.display_name %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

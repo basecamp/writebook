@@ -18,13 +18,20 @@
         <%= image_tag "art.svg", aria: { hidden: true }, size: 24 %>
         <span class="for-screen-reader">Custom styles</span>
       <% end %>
+
+      <%= link_to account_outside_apps_url, class: "btn" do %>
+        <%= image_tag "login-keys.svg", aria: { hidden: true }, size: 24 %>
+        <span class="for-screen-reader">Outside apps</span>
+      <% end %>
     <% end %>
   </nav>
 <% end %>
 
-<div class="panel borderless center pad fill-shade flex flex-column margin-block">
-  <%= render "invite" %>
-</div>
+<% if admin_access? %>
+  <div class="panel borderless center pad fill-shade flex flex-column margin-block">
+    <%= render "invite" %>
+  </div>
+<% end %>
 
 <div class="panel borderless center pad fill-none flex flex-column gap">
   <%= render @users %>

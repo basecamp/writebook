@@ -26,3 +26,16 @@ kevins_read_only:
   scope: read
   token_digest: <%= Oauth::TokenDigester.digest("wb_at_#{"r" * 64}") %>
   expires_at: <%= 1.hour.from_now %>
+
+davids_claude:
+  user: david
+  refresh_token: davids_claude
+  token_digest: <%= Oauth::TokenDigester.digest("wb_at_#{"c" * 64}") %>
+  expires_at: <%= 1.hour.from_now %>
+
+davids_admin:
+  user: david
+  refresh_token: davids_admin
+  scope: read write admin
+  token_digest: <%= Oauth::TokenDigester.digest("wb_at_#{"a" * 64}") %>
+  expires_at: <%= 1.hour.from_now %>
