@@ -38,11 +38,6 @@
         <span>Don't allow outside apps</span>
       </label>
 
-      <p class="txt-align-start margin-none">
-        Verified apps: <%= Oauth::Client::MetadataDocument::RECOGNIZED_CLIENT_IDS.keys.to_sentence %>, and any connected app you trust below.
-        The Writebook command-line tool works with every setting.
-      </p>
-
       <button type="submit" class="btn btn--reversed center">
         <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
         <span class="for-screen-reader">Save</span>
@@ -65,23 +60,21 @@
             <span class="flex flex-column txt-align-start">
               <span class="flex align-center gap-half">
                 <%= client.display_name.upcase_first %>
-                <% if client.verified? %><%= render "oauth/verified_badge" %><% end %>
+                <% if client.verified? %><%= render "oauth/verified" %><% end %>
               </span>
               <small class="txt-subtle">
-                Sends people to <%= client.redirect_destination %>,
-                connected by <%= pluralize(@connected_user_counts.fetch(client.id, 0), "person", plural: "people") %>,
-                <% if last_used_at = @last_used_times[client.id] %>last used <%= time_ago_in_words(last_used_at) %> ago<% else %>never used<% end %>
+                <%= client.home %><% if (count = @connected_user_counts[client.id]) %>, connected by <%= pluralize(count, "person", plural: "people") %><% end %>
               </small>
             </span>
             <span class="flex align-center gap flex-item-no-shrink">
-              <% if client.trusted? %>
+              <% if client.verified? %>
                 <%= button_to account_outside_app_trust_path(client), method: :delete, class: "btn btn--reversed",
                       title: "Stop trusting #{client.display_name}",
                       data: { turbo_confirm: "Stop trusting #{client.display_name}? It no longer counts as verified." } do %>
                   <%= image_tag "check.svg", aria: { hidden: true }, size: 24 %>
                   <span class="for-screen-reader">Stop trusting <%= client.display_name %></span>
                 <% end %>
-              <% elsif !client.recognized? %>
+              <% else %>
                 <%= button_to account_outside_app_trust_path(client), class: "btn", title: "Trust #{client.display_name}" do %>
                   <%= image_tag "check.svg", aria: { hidden: true }, size: 24, class: "colorize--black" %>
                   <span class="for-screen-reader">Trust <%= client.display_name %></span>

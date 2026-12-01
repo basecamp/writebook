@@ -46,7 +46,7 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "verified only allows document-identified apps on recognized hosts" do
+  test "verified only allows trusted apps" do
     accounts(:signal).update!(outside_apps: "verified")
 
     register
@@ -61,6 +61,9 @@ class Oauth::OutsideAppsPolicyTest < ActionDispatch::IntegrationTest
     assert_equal [ "claude.ai" ], @fake_http.connections.pluck(:host)
 
     authorize oauth_clients(:claude).uid, "https://claude.ai/api/mcp/auth_callback"
+    assert_response :forbidden
+
+    get new_oauth_authorization_url, params: { client_id: { a: "b" }, response_type: "code" }
     assert_response :forbidden
 
     refresh oauth_clients(:claude).uid, DAVIDS_CLAUDE_REFRESH_TOKEN

@@ -176,8 +176,8 @@ class Oauth::AuthorizationCodeFlowTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
-  test "an app identified by a metadata document on a recognized host is shown as verified, and still asks" do
-    url = "https://claude.ai/oauth/claude-code-client-metadata"
+  test "a trusted app is shown as verified, and still asks" do
+    url = oauth_clients(:claude_code).uid
     serve_metadata_document url, client_name: "Claude", redirect_uris: [ REDIRECT_URI ]
     @client = Oauth::Client.new(uid: url)
 

@@ -18,7 +18,17 @@ class Oauth::ClientTest < ActiveSupport::TestCase
     end
   end
 
-  test "pruning deletes clients older than 30 days that never got a token, with their codes" do
+  test "seeding trusts the well-known apps once, and leaves an app the administrator stopped trusting alone" do
+    oauth_clients(:claude_code).destroy!
+    oauth_clients(:chatgpt).distrust
+
+    Rails.application.load_seed
+
+    assert Oauth::Client.find_by!(uid: "https://claude.ai/oauth/claude-code-client-metadata").verified?
+    assert_not oauth_clients(:chatgpt).reload.verified?
+  end
+
+  test "pruning deletes clients older than 30 days that never got a token and aren't trusted, with their codes" do
     unused, unnamed = oauth_clients(:cursor), oauth_clients(:unnamed)
     Oauth::AuthorizationCode.generate!(client: unused, user: users(:david), redirect_uri: unused.redirect_uris.first,
       code_challenge: Oauth::Pkce.challenge_for("v" * 43), scope: Oauth::Scoped::READ)
@@ -31,6 +41,7 @@ class Oauth::ClientTest < ActiveSupport::TestCase
       end
 
       assert Oauth::Client.exists?(oauth_clients(:claude).id)
+      assert Oauth::Client.exists?(oauth_clients(:chatgpt).id)
       assert Oauth::Client.exists?(recent.id)
       assert_not Oauth::Client.exists?(unused.id)
       assert_not Oauth::Client.exists?(unnamed.id)

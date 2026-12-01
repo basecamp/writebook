@@ -52,6 +52,7 @@ class Oauth::Client < ApplicationRecord
       .or(where(id: Oauth::AuthorizationCode.where(redeemed_at: nil).select(:client_id)))
   end
   scope :trusted, -> { where.not(trusted_at: nil) }
+  scope :metadata_documents, -> { where.not(metadata_expires_at: nil) }
   scope :ever_connected, -> { where(id: Oauth::RefreshToken.select(:client_id)) }
   scope :connected_by, ->(user) { where(id: user.oauth_refresh_tokens.active.select(:client_id)) }
 
@@ -77,7 +78,7 @@ class Oauth::Client < ApplicationRecord
     end
 
     def prune_unused
-      where.missing(:refresh_tokens).where(created_at: ...UNUSED_CLIENT_LIFETIME.ago).destroy_all
+      where.missing(:refresh_tokens).where(trusted_at: nil, created_at: ...UNUSED_CLIENT_LIFETIME.ago).destroy_all
       Oauth::AuthorizationCode.stale.delete_all
       Oauth::AccessToken.stale.delete_all
     end
@@ -87,12 +88,8 @@ class Oauth::Client < ApplicationRecord
       Oauth::RefreshToken.active.where(client_id: select(:id)).group(:client_id).distinct.count(:user_id)
     end
 
-    def last_used_times
-      Oauth::RefreshToken.where(client_id: select(:id)).group(:client_id).maximum(:last_used_at)
-    end
-
     def verified_client_id?(client_id)
-      recognized_client_id?(client_id) || trusted.exists?(uid: client_id)
+      client_id.is_a?(String) && trusted.exists?(uid: client_id)
     end
 
     def find_by_client_id(client_id)
@@ -142,15 +139,19 @@ class Oauth::Client < ApplicationRecord
     self.class.redirect_destination(redirect_uris.first)
   end
 
+  def home
+    if metadata_document?
+      metadata_document_host
+    else
+      redirect_destination
+    end
+  end
+
   def redirect_uri_registered?(redirect_uri)
     redirect_uris.include?(redirect_uri) || redirect_uris.any? { same_loopback_uri_but_port?(it, redirect_uri) }
   end
 
   def verified?
-    trusted? || recognized?
-  end
-
-  def trusted?
     trusted_at.present?
   end
 

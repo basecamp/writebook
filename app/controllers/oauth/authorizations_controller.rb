@@ -40,7 +40,7 @@ class Oauth::AuthorizationsController < ApplicationController
 
   private
     # With outside apps off nothing is looked up at all, and with verified
-    # apps only, nothing is fetched from a host that isn't recognized.
+    # apps only, nothing is fetched for an app that isn't trusted.
     def require_allowed_client_id
       unless Current.account.allows_outside_app_client_id?(params[:client_id])
         render :not_allowed, status: :forbidden

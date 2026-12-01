@@ -13,7 +13,7 @@ class Account < ApplicationRecord
   after_update :disconnect_disallowed_outside_apps, if: :saved_change_to_outside_apps?
 
   # For a client_id before it's looked up, so a verified-only account never
-  # fetches a document from a host it doesn't recognize.
+  # fetches a document for an app it doesn't trust.
   def allows_outside_app_client_id?(client_id)
     if outside_apps_any?
       true

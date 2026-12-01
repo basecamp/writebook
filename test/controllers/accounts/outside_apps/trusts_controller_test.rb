@@ -32,7 +32,7 @@ class Accounts::OutsideApps::TrustsControllerTest < ActionDispatch::IntegrationT
     sign_in :david
     delete account_outside_app_trust_url(oauth_clients(:claude))
 
-    assert_not oauth_clients(:claude).reload.trusted?
+    assert_not oauth_clients(:claude).reload.verified?
     assert_not oauth_refresh_tokens(:davids_claude).reload.revoked?
   end
 
@@ -44,6 +44,6 @@ class Accounts::OutsideApps::TrustsControllerTest < ActionDispatch::IntegrationT
     post account_outside_app_trust_url(oauth_clients(:claude)), headers: bearer_headers
     assert_response :forbidden
 
-    assert_not oauth_clients(:claude).reload.trusted?
+    assert_not oauth_clients(:claude).reload.verified?
   end
 end

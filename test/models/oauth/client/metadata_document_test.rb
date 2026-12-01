@@ -4,7 +4,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
   URL = "https://claude.ai/oauth/claude-code-client-metadata"
   REDIRECT_URIS = [ "http://localhost/callback", "https://claude.ai/api/mcp/auth_callback" ]
 
-  test "a valid document provisions a verified client, cached until it goes stale" do
+  test "a trusted app's document fills in its client, cached until it goes stale" do
     serve_metadata_document URL, client_name: "Claude Code", redirect_uris: REDIRECT_URIS
 
     client = Oauth::Client.resolve(URL)
@@ -53,9 +53,9 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     assert_equal 2, @fake_http.connections.size
   end
 
-  test "only an exactly recognized client_id is verified, not another path or port on its host" do
-    assert Oauth::Client.recognized_client_id?(URL)
-    assert_not Oauth::Client.recognized_client_id?("https://claude.ai:8443/oauth/claude-code-client-metadata")
+  test "only the exact trusted client_id is verified, not another path or port on its host" do
+    assert Oauth::Client.verified_client_id?(URL)
+    assert_not Oauth::Client.verified_client_id?("https://claude.ai:8443/oauth/claude-code-client-metadata")
 
     [ "https://claude.ai/oauth/claude-code-client-metadata/other", "https://claude.ai/oauth/CLAUDE-code-client-metadata",
       "https://claude.ai/attacker.json" ].each do |url|
@@ -64,7 +64,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
       client = Oauth::Client.resolve(url)
       assert client.metadata_document?, url
       assert_not client.verified?, url
-      assert_not Oauth::Client.recognized_client_id?(url)
+      assert_not Oauth::Client.verified_client_id?(url)
     end
   end
 
@@ -119,7 +119,7 @@ class Oauth::Client::MetadataDocumentTest < ActiveSupport::TestCase
     assert Oauth::Client.resolve(URL)
   end
 
-  test "a document on a host that isn't recognized is not verified" do
+  test "a document for an app nobody trusted is not verified" do
     url = "https://apps.example.com/client.json"
     serve_metadata_document url, client_name: "Example", redirect_uris: [ "https://apps.example.com/callback" ]
 

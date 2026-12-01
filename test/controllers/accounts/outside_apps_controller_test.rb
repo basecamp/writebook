@@ -1,20 +1,24 @@
 require "test_helper"
 
 class Accounts::OutsideAppsControllerTest < ActionDispatch::IntegrationTest
-  test "index lists every outside app for administrators" do
-    oauth_refresh_tokens(:davids_claude).update_column :last_used_at, 2.days.ago
-
+  test "index lists every connected or trusted outside app for administrators" do
     sign_in :david
     get account_outside_apps_url
     assert_response :success
 
-    assert_select "##{dom_id(oauth_clients(:claude))}", text: /Claude\s+Sends people to claude.ai,\s+connected by 1 person,\s+last used 2 days ago/
+    assert_select "##{dom_id(oauth_clients(:claude))} small", text: "claude.ai, connected by 1 person"
+    assert_select "##{dom_id(oauth_clients(:chatgpt))} small", text: "chatgpt.com"
+    assert_select "##{dom_id(oauth_clients(:claude_code))} small", text: "claude.ai"
+
+    oauth_clients(:chatgpt).distrust
+    get account_outside_apps_url
+    assert_select "##{dom_id(oauth_clients(:chatgpt))} form[action='#{account_outside_app_trust_path(oauth_clients(:chatgpt))}']"
     assert_select "##{dom_id(oauth_clients(:cursor))}", count: 0
     assert_select "##{dom_id(oauth_clients(:unnamed))}", count: 0
 
     Oauth::RefreshToken.generate!(user: users(:jason), scope: Oauth::Scoped::READ, client: oauth_clients(:unnamed)).revoke_family
     get account_outside_apps_url
-    assert_select "##{dom_id(oauth_clients(:unnamed))}", text: /An app at example.com\s+Sends people to.*connected by 0 people,\s+never used/m
+    assert_select "##{dom_id(oauth_clients(:unnamed))} small", text: "example.com"
   end
 
   test "index is for administrators only" do

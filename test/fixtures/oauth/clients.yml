@@ -11,3 +11,17 @@ cursor:
 unnamed:
   uid: unnamedClientId1234567890abcdefg
   redirect_uris: ["https://example.com/oauth/callback"]
+
+claude_code:
+  uid: https://claude.ai/oauth/claude-code-client-metadata
+  name: Claude Code
+  redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"]
+  metadata_expires_at: <%= 1.day.ago.to_fs(:db) %>
+  trusted_at: <%= 1.day.ago.to_fs(:db) %>
+
+chatgpt:
+  uid: https://chatgpt.com/oauth/client.json
+  name: ChatGPT
+  redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"]
+  metadata_expires_at: <%= 1.day.ago.to_fs(:db) %>
+  trusted_at: <%= 1.day.ago.to_fs(:db) %>

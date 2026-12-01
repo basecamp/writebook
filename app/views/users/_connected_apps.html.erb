@@ -10,7 +10,7 @@
         <span class="flex flex-column txt-align-start">
           <span class="flex align-center gap-half">
             <%= client.display_name.upcase_first %>
-            <% if client.verified? %><%= render "oauth/verified_badge" %><% end %>
+            <% if client.verified? %><%= render "oauth/verified" %><% end %>
           </span>
           <small class="txt-subtle">Sends you to <%= client.redirect_destination %></small>
         </span>
