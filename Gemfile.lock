@@ -110,7 +110,7 @@ GIT
 GEM
   remote: https://rubygems.org/
   specs:
-    action_text-trix (2.1.18)
+    action_text-trix (2.1.21)
       railties
     addressable (2.9.2)
       public_suffix (>= 2.0.2, < 8.0)
