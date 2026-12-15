@@ -27,7 +27,7 @@ To persist the storage of the application, mount a Docker volume to `/rails/stor
 
 You can configure the SSL setting with the following environment variables:
 
-- `SSL_DOMAIN` - enable automatic SSL via Let's Encrypt for the given domain name
+- `TLS_DOMAIN` - enable automatic SSL via Let's Encrypt for the given domain name
 - `DISABLE_SSL` - alternatively, set `DISABLE_SSL` to serve over plain HTTP
 
 ## Connecting AI agents
