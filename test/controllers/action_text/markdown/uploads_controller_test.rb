@@ -125,7 +125,7 @@ class ActionText::Markdown::UploadsControllerTest < ActionDispatch::IntegrationT
     markdown.uploads.attach io: file_fixture("reading.webp").open, filename: "README", content_type: "text/plain"
     attachment = pages(:welcome).body.uploads.last
 
-    get action_text_markdown_upload_url(slug: attachment.slug)
+    get action_text_markdown_upload_path(slug: attachment.slug)
 
     assert_response :redirect
     assert_match /\/rails\/active_storage\/.*\/README/, @response.redirect_url
