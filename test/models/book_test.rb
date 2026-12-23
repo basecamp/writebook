@@ -8,6 +8,11 @@ class BookTest < ActiveSupport::TestCase
     assert_equal "hello-world", book.slug
   end
 
+  test "slug is not blank when the title has no ASCII characters" do
+    book = Book.create!(title: "日本語")
+    assert_equal "-", book.slug
+  end
+
   test "press a leafable" do
     leaf = books(:manual).press Page.new(body: "Important words"), title: "Introduction"
 
