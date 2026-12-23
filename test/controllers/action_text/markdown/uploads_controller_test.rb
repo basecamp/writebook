@@ -119,6 +119,18 @@ class ActionText::Markdown::UploadsControllerTest < ActionDispatch::IntegrationT
     assert_match /\/rails\/active_storage\/.*\/reading\.webp/, @response.redirect_url
   end
 
+  test "view attached file without an extension" do
+    books(:handbook).update! published: true
+    markdown = pages(:welcome).body.tap(&:save!)
+    markdown.uploads.attach io: file_fixture("reading.webp").open, filename: "README", content_type: "text/plain"
+    attachment = pages(:welcome).body.uploads.last
+
+    get action_text_markdown_upload_url(slug: attachment.slug)
+
+    assert_response :redirect
+    assert_match /\/rails\/active_storage\/.*\/README/, @response.redirect_url
+  end
+
   test "an attachment of a published book is publicly cacheable" do
     books(:handbook).update! published: true
     attachment = attach_upload_to_welcome_page
