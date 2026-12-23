@@ -17,6 +17,14 @@ class Leaf::SearchableTest < ActiveSupport::TestCase
     assert_includes leaves, leaves(:welcome_page)
   end
 
+  test "search matches words with non-ASCII characters" do
+    pages(:welcome).update! body: "Un café crème"
+
+    assert_includes Leaf.search("café"), leaves(:welcome_page)
+    assert_includes Leaf.search("\"café crème\""), leaves(:welcome_page)
+    assert_equal [ "crème", "café" ], leaves(:welcome_page).matches_for_highlight("café crème")
+  end
+
   test "search includes highlighted matches" do
     leaves = Leaf.search("great handbook")
     assert_includes leaves.first.title_match, "The <mark>Handbook</mark>"
