@@ -5,6 +5,15 @@ class PicturesControllerTest < ActionDispatch::IntegrationTest
     sign_in :kevin
   end
 
+  test "create" do
+    post book_pictures_path(books(:handbook), format: :turbo_stream)
+    assert_response :success
+
+    new_picture = Picture.last
+    assert_equal "Picture", new_picture.title
+    assert_equal books(:handbook), new_picture.leaf.book
+  end
+
   test "update picture" do
     get edit_leafable_path(leaves(:reading_picture))
     assert_response :ok
@@ -36,6 +45,7 @@ class PicturesControllerTest < ActionDispatch::IntegrationTest
     updated_picture = Picture.last
 
     assert_equal "New caption", updated_picture.caption
+    assert_equal "Reading", updated_picture.title
     assert_equal "reading.webp", updated_picture.image.filename.to_s
   end
 end

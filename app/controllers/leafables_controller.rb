@@ -12,7 +12,7 @@ class LeafablesController < ApplicationController
   end
 
   def create
-    @leaf = @book.press new_leafable, leaf_params
+    @leaf = @book.press new_leafable, leaf_params.with_defaults(default_leaf_params)
     position_new_leaf @leaf
 
     respond_to do |format|
@@ -66,7 +66,7 @@ class LeafablesController < ApplicationController
     end
 
     def leaf_params
-      default_leaf_params.merge params.fetch(:leaf, {}).permit(:title)
+      params.fetch(:leaf, {}).permit(:title)
     end
 
     def default_leaf_params
