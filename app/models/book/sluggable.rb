@@ -6,6 +6,6 @@ module Book::Sluggable
   end
 
   def generate_slug
-    self.slug = title.parameterize
+    self.slug = title.parameterize.presence || "-"
   end
 end
