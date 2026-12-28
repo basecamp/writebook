@@ -46,7 +46,7 @@ class ActionText::Markdown::UploadsController < ApplicationController
     end
 
     def set_attachment
-      @attachment = ActiveStorage::Attachment.find_by! slug: "#{params[:slug]}.#{params[:format]}"
+      @attachment = ActiveStorage::Attachment.find_by! slug: [ params[:slug], params[:format] ].compact_blank.join(".")
       @book = @attachment.record.try(:record).try(:owning_book)
     end
 

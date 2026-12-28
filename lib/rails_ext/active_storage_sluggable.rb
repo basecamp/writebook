@@ -11,7 +11,7 @@ module ActiveStorage::Sluggable
 
   private
     def set_slug
-      self.slug = "#{slug_basename}-#{SecureRandom.alphanumeric(6)}.#{slug_extension}"
+      self.slug = [ "#{slug_basename}-#{SecureRandom.alphanumeric(6)}", slug_extension.presence ].compact.join(".")
     end
 
     def slug_basename
@@ -19,7 +19,7 @@ module ActiveStorage::Sluggable
     end
 
     def slug_extension
-      File.extname(slug_filename).delete(".").parameterize
+      File.extname(slug_filename).delete(".").force_encoding(Encoding::UTF_8).parameterize
     end
 
     def slug_filename
