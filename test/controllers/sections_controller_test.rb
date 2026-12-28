@@ -34,4 +34,16 @@ class SectionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "New title", section.title
     assert_equal "New title", section.body
   end
+
+  test "update with only the theme supplied" do
+    sections(:welcome).update!(body: "Section body")
+
+    put leafable_path(leaves(:welcome_section)), params: { section: { theme: "dark" } }
+    assert_response :success
+
+    section = leaves(:welcome_section).reload.leafable
+    assert_equal "dark", section.theme
+    assert_equal "The Welcome Section", section.title
+    assert_equal "Section body", section.body
+  end
 end

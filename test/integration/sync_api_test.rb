@@ -87,6 +87,17 @@ class SyncApiTest < ActionDispatch::IntegrationTest
     assert_equal leaf.fingerprint, response.parsed_body["fingerprint"]
   end
 
+  test "updating a page without a title keeps the one it has" do
+    leaf = leaves(:welcome_page)
+
+    patch book_page_path(books(:handbook), leaf, format: :json), headers: bearer_headers,
+      params: { page: { body: "Fresh words." }, base_fingerprint: leaf.fingerprint }
+
+    assert_response :success
+    assert_equal "Welcome to The Handbook!", leaf.reload.title
+    assert_equal "Fresh words.", leaf.leafable.markable
+  end
+
   test "updating with a stale fingerprint answers 409 and changes nothing" do
     leaf = leaves(:welcome_page)
 
