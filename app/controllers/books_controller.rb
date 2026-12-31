@@ -8,7 +8,9 @@ class BooksController < ApplicationController
   before_action :ensure_editable, only: %i[ edit update destroy ]
 
   def index
-    @books = Book.accessable_or_published.with_attached_cover.ordered
+    @can_rearrange_books = request.format.html? && Current.user&.can_administer? && admin_access?
+    books = @can_rearrange_books ? Book.all : Book.accessable_or_published
+    @books = books.with_attached_cover.ordered
 
     respond_to do |format|
       format.html
@@ -78,7 +80,7 @@ class BooksController < ApplicationController
 
   private
     def set_book
-      @book = Book.accessable_or_published.find params[:id]
+      @book = books_readable_by_current_user.find params[:id]
     end
 
     def set_users

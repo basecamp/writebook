@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_170000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_31_150000) do
   create_table "accesses", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "book_id", null: false
@@ -95,6 +95,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_170000) do
     t.string "slug", null: false
     t.boolean "everyone_access", default: true, null: false
     t.string "theme", default: "blue", null: false
+    t.float "position_score", default: 0.0, null: false
     t.index ["published"], name: "index_books_on_published"
   end
 

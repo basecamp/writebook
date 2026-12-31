@@ -1,5 +1,5 @@
 <% cache book do %>
-  <figure class="library__book <%= "theme--#{book&.theme}" unless book.cover.attached? %>">
+  <figure class="arrangement__item library__book <%= "theme--#{book&.theme}" unless book.cover.attached? %>" id="<%= dom_id(book) %>" data-id="<%= book.id %>" data-arrangement-target="item">
     <div class="flex flex-column gap-half">
       <div class="flex-inline position-relative center">
         <% if book.cover.attached? %>

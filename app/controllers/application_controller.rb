@@ -12,4 +12,13 @@ class ApplicationController < ActionController::Base
   content_security_policy if: -> { EmbedProvider.configured? } do |policy|
     policy.frame_src(*EmbedProvider.csp_frame_sources)
   end
+
+  private
+    def books_readable_by_current_user
+      if Current.user&.can_administer? && admin_access?
+        Book.all
+      else
+        Book.accessable_or_published
+      end
+    end
 end
