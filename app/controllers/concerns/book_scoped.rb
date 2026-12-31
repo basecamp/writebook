@@ -5,7 +5,7 @@ module BookScoped extend ActiveSupport::Concern
 
   private
     def set_book
-      @book = Book.accessable_or_published.find(params[:book_id])
+      @book = books_readable_by_current_user.find(params[:book_id])
     end
 
     def ensure_editable

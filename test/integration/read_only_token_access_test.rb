@@ -53,6 +53,15 @@ class ReadOnlyTokenAccessTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "does not read private books even if its user is an administrator" do
+    users(:kevin).administrator!
+    private_book = Book.create!(title: "Private Book")
+
+    get book_slug_path(private_book, format: :md), headers: bearer_headers(KEVINS_READ_ONLY_ACCESS_TOKEN)
+
+    assert_response :not_found
+  end
+
   test "authenticates without a session cookie and records when it was used" do
     freeze_time do
       get books_path(format: :json), headers: api_headers

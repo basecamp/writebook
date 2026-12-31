@@ -24,9 +24,33 @@
   </nav>
 <% end %>
 
-<% cache [ @books, signed_in? ] do %>
-  <div class="library">
-    <%= render @books %>
-    <%= render "books/new" if signed_in? %>
+<%= tag.div class: ("arrangement__container" if @can_rearrange_books), data: (@can_rearrange_books ? {
+  controller: "arrangement",
+  arrangement_cursor_class: "arrangement-cursor",
+  arrangement_selected_class: "arrangement-selected",
+  arrangement_placeholder_class: "arrangement-placeholder",
+  arrangement_move_mode_class: "arrangement-move-mode",
+  arrangement_url_value: moves_books_path
+} : {}) do %>
+  <% if @can_rearrange_books %>
+    <label class="btn arrange-mode__button txt-medium flex-item-justify-end">
+      <input type="checkbox" name="arrange-mode" id="arrange-mode" data-action="arrangement#setArrangeMode">
+      <%= image_tag "rearrange.svg", aria: { hidden: true }, size: 24 %>
+      <span class="for-screen-reader">Rearrange books</span>
+    </label>
+  <% end %>
+
+  <div class="position-relative">
+    <%= tag.div class: "library", tabindex: (0 if @can_rearrange_books), data: (@can_rearrange_books ? { arrangement_target: "container list", action: arrangement_actions } : {}) do %>
+      <% cache [ @books, signed_in? ] do %>
+        <%= render @books %>
+        <%= render "books/new" if signed_in? %>
+      <% end %>
+    <% end %>
+
+    <% if @can_rearrange_books %>
+      <div data-arrangement-target="layer" class="library"></div>
+      <div data-arrangement-target="dragImage" class="arrangement-drag-image"></div>
+    <% end %>
   </div>
 <% end %>

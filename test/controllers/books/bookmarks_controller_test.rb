@@ -30,4 +30,13 @@ class Books::BookmarksControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a", /Start reading/
   end
+
+  test "administrators can load bookmarks for books they do not have direct access to" do
+    book = Book.create!(title: "Private Book")
+    sign_in :david
+
+    get book_bookmark_path(book)
+
+    assert_response :success
+  end
 end

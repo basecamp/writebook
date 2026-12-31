@@ -38,6 +38,10 @@ Rails.application.routes.draw do
   resource :search, only: :show
 
   resources :books, except: :show do
+    collection do
+      post :moves, to: "books/moves#create"
+    end
+
     resource :manifest, controller: "books/manifests", only: :show
     resource :publication, controller: "books/publications", only: %i[ show edit update ]
     resource :bookmark, controller: "books/bookmarks", only: :show

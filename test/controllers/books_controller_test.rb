@@ -13,6 +13,17 @@ class BooksControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Manual", count: 0
   end
 
+  test "administrators can rearrange all books in the library" do
+    Book.create!(title: "Private Book")
+    sign_in :david
+
+    get root_path
+
+    assert_response :success
+    assert_select "#arrange-mode"
+    assert_select "h2", text: "Private Book"
+  end
+
   test "index includes published books, even when the user does not have access" do
     books(:manual).update!(published: true)
 
@@ -156,6 +167,15 @@ class BooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     get book_slug_url(books(:handbook))
+    assert_response :success
+  end
+
+  test "administrators can read books they do not have direct access to" do
+    book = Book.create!(title: "Private Book")
+    sign_in :david
+
+    get book_slug_path(book)
+
     assert_response :success
   end
 
